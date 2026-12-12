@@ -14,14 +14,14 @@
 
 | 名称 | 版本 | 平台 | 文件 | 说明 |
 | --- | --- | --- | --- | --- |
-| WorkBuddy | 3.13.8 | Android 7.0+ | [[`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)](../../releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk) |
-| NapCatQQ | 4.18.42 | Ubuntu 24.04 | [[`napcat-install-ubuntu-24.04.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip)](files/napcat-install-ubuntu-24.04.zip) | Ubuntu 一键安装包（脚本 + 说明） |
-| NapCatQQ | 4.18.42 | 通用 | [[`napcat-shell-v4.18.42.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip)](files/napcat-shell-v4.18.42.zip)（35 MB） | Shell 通用包，需另外安装 NTQQ |
-| NapCatQQ | 4.18.42 | Docker amd64 | [[`napcat-docker-v4.18.42-amd64.tar`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)](../../releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)（584 MB） | 已打包镜像，`docker load` 即用 |
-| NapCatQQ | 4.18.42 | Docker arm64 | [[`napcat-docker-v4.18.42-arm64.tar`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar)](../../releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar)（570 MB） | 同上，ARM 架构 |
-| NapCatQQ | 4.18.42 | 通用 | [[`NapCat.Framework.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Framework.zip)](files/NapCat.Framework.zip)（36 MB） | LiteLoaderQQNT 插件包 |
-| NapCatQQ | 4.18.42 | Windows | [[`NapCat.Shell.Windows.Node.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)](../../releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)（119 MB） | Windows Node 运行包 |
-| NapCatQQ | 4.18.42 | Windows | [[`NapCat.Shell.Windows.OneKey.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)](files/NapCat.Shell.Windows.OneKey.zip)（1 MB） | Windows 一键安装器 |
+| WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk) |
+| NapCatQQ | 4.18.42 | Ubuntu 24.04 | [`napcat-install-ubuntu-24.04.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip) | Ubuntu 一键安装包（脚本 + 说明） |
+| NapCatQQ | 4.18.42 | 通用 | [`napcat-shell-v4.18.42.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip)（35 MB） | Shell 通用包，需另外安装 NTQQ |
+| NapCatQQ | 4.18.42 | Docker amd64 | [`napcat-docker-v4.18.42-amd64.tar`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)（584 MB） | 已打包镜像，`docker load` 即用 |
+| NapCatQQ | 4.18.42 | Docker arm64 | [`napcat-docker-v4.18.42-arm64.tar`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar)（570 MB） | 同上，ARM 架构 |
+| NapCatQQ | 4.18.42 | 通用 | [`NapCat.Framework.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Framework.zip)（36 MB） | LiteLoaderQQNT 插件包 |
+| NapCatQQ | 4.18.42 | Windows | [`NapCat.Shell.Windows.Node.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)（119 MB） | Windows Node 运行包 |
+| NapCatQQ | 4.18.42 | Windows | [`NapCat.Shell.Windows.OneKey.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)（1 MB） | Windows 一键安装器 |
 
 > 全部 10 个文件均在 [Releases v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)，上表文件名可直接点击下载。
 
