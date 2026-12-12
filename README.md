@@ -14,16 +14,16 @@
 
 | 文件 | 大小 | 下载 |
 | --- | --- | --- |
-| WorkBuddy-3.13.8.apk | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
-| napcat-install-ubuntu-24.04.zip | 3.6 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip) |
-| napcat-shell-v4.18.42.zip | 34.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip) |
-| napcat-docker-v4.18.42-amd64.tar | 583.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar) |
-| napcat-docker-v4.18.42-arm64.tar | 569.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar) |
-| napcat-docker-v4.18.42-amd64.tar.sha256 | 99 B | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar.sha256) |
-| napcat-docker-v4.18.42-arm64.tar.sha256 | 99 B | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar.sha256) |
-| NapCat.Framework.zip | 35.1 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Framework.zip) |
-| NapCat.Shell.Windows.Node.zip | 118.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip) |
-| NapCat.Shell.Windows.OneKey.zip | 971 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip) |
+| [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
+| [napcat-install-ubuntu-24.04.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip)（Ubuntu 一键安装包） | 3.6 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip) |
+| [napcat-shell-v4.18.42.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip)（Shell 通用包，需自备 NTQQ） | 34.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip) |
+| [napcat-docker-v4.18.42-amd64.tar](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)（Docker 镜像 amd64） | 583.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar) |
+| [napcat-docker-v4.18.42-arm64.tar](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar)（Docker 镜像 arm64） | 569.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar) |
+| [napcat-docker-v4.18.42-amd64.tar.sha256](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar.sha256)（amd64 镜像校验值） | 99 B | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar.sha256) |
+| [napcat-docker-v4.18.42-arm64.tar.sha256](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar.sha256)（arm64 镜像校验值） | 99 B | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar.sha256) |
+| [NapCat.Framework.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Framework.zip)（LiteLoaderQQNT 插件包） | 35.1 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Framework.zip) |
+| [NapCat.Shell.Windows.Node.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)（Windows Node 运行包） | 118.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip) |
+| [NapCat.Shell.Windows.OneKey.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)（Windows 一键安装器） | 971 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip) |
 
 ## 内容清单
 
