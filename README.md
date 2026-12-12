@@ -6,14 +6,16 @@
 
 | 名称 | 版本 | 平台 | 文件 | 说明 |
 | --- | --- | --- | --- | --- |
-| WorkBuddy | 3.13.8 | Android 7.0+ | `WorkBuddy-3.13.8.apk`（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk) |
-| NapCatQQ | 4.18.42 | Ubuntu 24.04 | `napcat-install-ubuntu-24.04.zip` | Ubuntu 一键安装包（脚本 + 说明） |
-| NapCatQQ | 4.18.42 | 通用 | `napcat-shell-v4.18.42.zip`（35 MB） | Shell 通用包，需另外安装 NTQQ |
-| NapCatQQ | 4.18.42 | Docker amd64 | `napcat-docker-v4.18.42-amd64.tar`（584 MB） | 已打包镜像，`docker load` 即用 |
-| NapCatQQ | 4.18.42 | Docker arm64 | `napcat-docker-v4.18.42-arm64.tar`（570 MB） | 同上，ARM 架构 |
-| NapCatQQ | 4.18.42 | 通用 | `NapCat.Framework.zip`（36 MB） | LiteLoaderQQNT 插件包 |
-| NapCatQQ | 4.18.42 | Windows | `NapCat.Shell.Windows.Node.zip`（119 MB） | Windows Node 运行包 |
-| NapCatQQ | 4.18.42 | Windows | `NapCat.Shell.Windows.OneKey.zip`（1 MB） | Windows 一键安装器 |
+| WorkBuddy | 3.13.8 | Android 7.0+ | [[`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)](../../releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk) |
+| NapCatQQ | 4.18.42 | Ubuntu 24.04 | [[`napcat-install-ubuntu-24.04.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip)](files/napcat-install-ubuntu-24.04.zip) | Ubuntu 一键安装包（脚本 + 说明） |
+| NapCatQQ | 4.18.42 | 通用 | [[`napcat-shell-v4.18.42.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip)](files/napcat-shell-v4.18.42.zip)（35 MB） | Shell 通用包，需另外安装 NTQQ |
+| NapCatQQ | 4.18.42 | Docker amd64 | [[`napcat-docker-v4.18.42-amd64.tar`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)](../../releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)（584 MB） | 已打包镜像，`docker load` 即用 |
+| NapCatQQ | 4.18.42 | Docker arm64 | [[`napcat-docker-v4.18.42-arm64.tar`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar)](../../releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar)（570 MB） | 同上，ARM 架构 |
+| NapCatQQ | 4.18.42 | 通用 | [[`NapCat.Framework.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Framework.zip)](files/NapCat.Framework.zip)（36 MB） | LiteLoaderQQNT 插件包 |
+| NapCatQQ | 4.18.42 | Windows | [[`NapCat.Shell.Windows.Node.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)](../../releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)（119 MB） | Windows Node 运行包 |
+| NapCatQQ | 4.18.42 | Windows | [[`NapCat.Shell.Windows.OneKey.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)](files/NapCat.Shell.Windows.OneKey.zip)（1 MB） | Windows 一键安装器 |
+
+> 全部 10 个文件均在 [Releases v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)，上表文件名可直接点击下载。
 
 > NapCatQQ 是基于 NTQQ 的 QQ 机器人协议端，提供 WebUI 与 OneBot 11 接口，可对接 AstrBot / Koishi / NoneBot。
 
@@ -22,6 +24,15 @@
 - [`docs/napcat-ubuntu-安装指引.md`](./docs/napcat-ubuntu-安装指引.md) — NapCatQQ Ubuntu 24.04 安装说明（原站指引存档）
 - [`docs/napcat-公告存档.md`](./docs/napcat-公告存档.md) — NapCatQQ 上架公告原文存档
 - [`docs/napcat-install-ubuntu-24.04.sh`](./docs/napcat-install-ubuntu-24.04.sh) — 一键安装脚本
+
+## 文件在哪
+
+GitHub 对**单个文件有 100 MiB 的硬限制**，超过的 push 会被服务端直接拒绝（不是权限问题，改不了）。所以：
+
+- **≤ 100 MB 的文件**：直接放在仓库 `files/` 目录里，点表格里的链接即可下载，也可以 `git clone` 拉下来；
+- **> 100 MB 的文件**（APK 117 MB、两个 Docker 镜像 584/570 MB、Windows Node 包 119 MB）：放在 **Releases** 里，同样点表格链接直接下载。
+
+两条路下载到的都是同一个文件，校验值一致。
 
 ## 下载方式
 
