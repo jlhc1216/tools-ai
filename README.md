@@ -21,6 +21,8 @@
 
 ## 文档
 
+- [`下载链接.md`](./下载链接.md) — 全部文件直链合集（点开即下载）
+
 - [`docs/napcat-ubuntu-安装指引.md`](./docs/napcat-ubuntu-安装指引.md) — NapCatQQ Ubuntu 24.04 安装说明（原站指引存档）
 - [`docs/napcat-公告存档.md`](./docs/napcat-公告存档.md) — NapCatQQ 上架公告原文存档
 - [`docs/napcat-install-ubuntu-24.04.sh`](./docs/napcat-install-ubuntu-24.04.sh) — 一键安装脚本
