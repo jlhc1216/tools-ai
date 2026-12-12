@@ -15,7 +15,7 @@
 | 文件 | 大小 | 下载 |
 | --- | --- | --- |
 | [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
-| [Operit-1.12.2.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（安卓 AI Agent 与 AI 聊天） | 386 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk) |
+| [Operit-1.12.2.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（安卓 AI Agent 与 AI 聊天）<br>[历史版本（35 个）](./历史版本.md) | 386 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk) |
 | [QQ-9.9.36.53644-x64.exe](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe)（NapCat 最后支持的 QQ 版本，build 53644） | 315 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe) |
 | [napcat-install-ubuntu-24.04.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip)（Ubuntu 一键安装包） | 3.6 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip) |
 | [napcat-shell-v4.18.42.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip)（Shell 通用包，需自备 NTQQ） | 34.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip) |
@@ -60,6 +60,7 @@ NapCat 4.18.42 只认 **build 40768–53644** 的 QQ，超过就起不来。能�
 ## 文档
 
 - [`下载链接.md`](./下载链接.md) — 全部文件直链合集（点开即下载）
+- [历史版本.md](./历史版本.md) — Operit 全部 35 个历史版本（均已归档在本仓库 Releases）
 
 - [`docs/napcat-ubuntu-安装指引.md`](./docs/napcat-ubuntu-安装指引.md) — NapCatQQ Ubuntu 24.04 安装说明（原站指引存档）
 - [`docs/napcat-公告存档.md`](./docs/napcat-公告存档.md) — NapCatQQ 上架公告原文存档
@@ -99,6 +100,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2026-12-12：上传 Operit 全部 35 个历史版本（v1.0.0～v1.12.2，约 10.8 GB）到本仓库 Releases，并新增 [历史版本.md](./历史版本.md)。
 - 2026-12-12：加入 Operit 1.12.2（Android AI Agent / AI 聊天，386 MB）。
 - 2026-12-12：补入 QQ 9.9.36.53644（Windows x64）官方安装包，NapCat 4.18.42 能用的最后一个 QQ 版本。
 - 2026-12-12：创建仓库，收录 WorkBuddy 3.13.8 与 NapCatQQ 4.18.42 全套。
