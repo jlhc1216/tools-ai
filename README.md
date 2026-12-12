@@ -17,6 +17,12 @@
 
 > NapCatQQ 是基于 NTQQ 的 QQ 机器人协议端，提供 WebUI 与 OneBot 11 接口，可对接 AstrBot / Koishi / NoneBot。
 
+## 文档
+
+- [`docs/napcat-ubuntu-安装指引.md`](./docs/napcat-ubuntu-安装指引.md) — NapCatQQ Ubuntu 24.04 安装说明（原站指引存档）
+- [`docs/napcat-公告存档.md`](./docs/napcat-公告存档.md) — NapCatQQ 上架公告原文存档
+- [`docs/napcat-install-ubuntu-24.04.sh`](./docs/napcat-install-ubuntu-24.04.sh) — 一键安装脚本
+
 ## 下载方式
 
 文件体积较大，统一放在 **Releases** 页，点进对应版本下载即可；校验值见版本说明。
