@@ -10,6 +10,21 @@
 - 想看文件列表和版本说明：进 Release 页，或看下面的清单
 - 仓库里只放说明文档，二进制文件不放仓库正文（GitHub 限制单个文件 100MB）
 
+## 直达下载
+
+| 文件 | 大小 | 下载 |
+| --- | --- | --- |
+| WorkBuddy-3.13.8.apk | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
+| napcat-install-ubuntu-24.04.zip | 3.6 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip) |
+| napcat-shell-v4.18.42.zip | 34.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip) |
+| napcat-docker-v4.18.42-amd64.tar | 583.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar) |
+| napcat-docker-v4.18.42-arm64.tar | 569.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar) |
+| napcat-docker-v4.18.42-amd64.tar.sha256 | 99 B | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar.sha256) |
+| napcat-docker-v4.18.42-arm64.tar.sha256 | 99 B | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar.sha256) |
+| NapCat.Framework.zip | 35.1 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Framework.zip) |
+| NapCat.Shell.Windows.Node.zip | 118.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip) |
+| NapCat.Shell.Windows.OneKey.zip | 971 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip) |
+
 ## 内容清单
 
 | 名称 | 版本 | 平台 | 文件 | 说明 |
