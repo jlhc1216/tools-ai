@@ -4,7 +4,7 @@
 
 ## 文件在哪
 
-**全部文件都在本仓库的 Releases 页：[v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)**（共 15 个，含安装包、源码与校验文件）。
+**全部文件都在本仓库的 Releases 页：[v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)**（共 16 个，含安装包、源码、补丁与校验文件）。
 
 - 想直接点链接下载：看 [`下载链接.md`](./下载链接.md)，每个文件一条直链
 - 想看文件列表和版本说明：进 Release 页，或看下面的清单
@@ -29,6 +29,7 @@
 | [NapCat.Shell.Windows.Node.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)（Windows Node 运行包） | 118.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip) |
 | [NapCat.Shell.Windows.OneKey.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)（Windows 一键安装器） | 971 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip) |
 | [NapCatQQ-v4.18.42-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCatQQ-v4.18.42-source.zip)（最后一版完整源码） | 56.7 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCatQQ-v4.18.42-source.zip) |
+| [napcat-3.2.36-x64-补丁.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-3.2.36-x64-%E8%A1%A5%E4%B8%81.zip)（支持 Linux QQ 3.2.36-55539 的 napcat.mjs 补丁） | 857 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-3.2.36-x64-%E8%A1%A5%E4%B8%81.zip) |
 
 ## 内容清单
 
@@ -46,8 +47,9 @@
 | NapCatQQ | 4.18.42 | Windows | [`NapCat.Shell.Windows.Node.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)（119 MB） | Windows Node 运行包 |
 | NapCatQQ | 4.18.42 | Windows | [`NapCat.Shell.Windows.OneKey.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)（1 MB） | Windows 一键安装器 |
 | NapCatQQ 源码 | 4.18.42 | 通用 | [`NapCatQQ-v4.18.42-source.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCatQQ-v4.18.42-source.zip)（57 MB） | 最后一版完整源代码，25 个包、805 个 TS 文件，含 WebUI 前后端；取自保留完整提交历史的镜像 [XingYunStar/NapCatQQ](https://github.com/XingYunStar/NapCatQQ) 的 `v4.18.42` 标签 |
+| NapCat 补丁 | 3.2.36-55539 | Linux x64 | [`napcat-3.2.36-x64-补丁.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-3.2.36-x64-%E8%A1%A5%E4%B8%81.zip)（857 KB） | 把 NapCat 4.18.42 的支持范围推到 Linux QQ 3.2.36，需覆盖 Shell 里的 napcat.mjs；已实测到二维码登录页 |
 
-> 全部 15 个文件均在 [Releases v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)，上表文件名可直接点击下载。
+> 全部 16 个文件均在 [Releases v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)，上表文件名可直接点击下载。
 
 > NapCatQQ 是基于 NTQQ 的 QQ 机器人协议端，提供 WebUI 与 OneBot 11 接口，可对接 AstrBot / Koishi / NoneBot。
 
@@ -107,6 +109,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2026-12-13：上传 `napcat-3.2.36-x64-补丁.zip`，让 NapCat 4.18.42 支持最新 Linux QQ 3.2.36-55539（已实测出二维码）。
 - 2026-12-13：补入 QQ 9.9.33.52230 备用版、NapCat 文档离线存档（12 MB）与最后一版源码 `NapCatQQ-v4.18.42-source.zip`（57 MB，含 WebUI 前后端）。
 - 2026-12-12：上传 Operit 全部 35 个历史版本（v1.0.0～v1.12.2，约 10.8 GB）到本仓库 Releases，并新增 [历史版本.md](./历史版本.md)。
 - 2026-12-12：加入 Operit 1.12.2（Android AI Agent / AI 聊天，386 MB）。
