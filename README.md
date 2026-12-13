@@ -4,7 +4,7 @@
 
 ## 文件在哪
 
-**全部文件都在本仓库的 Releases 页：[v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)**（共 12 个，含安装包与校验文件）。
+**全部文件都在本仓库的 Releases 页：[v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)**（共 14 个，含安装包与校验文件）。
 
 - 想直接点链接下载：看 [`下载链接.md`](./下载链接.md)，每个文件一条直链
 - 想看文件列表和版本说明：进 Release 页，或看下面的清单
@@ -17,7 +17,9 @@
 | [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
 | [Operit-1.12.2.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（安卓 AI Agent 与 AI 聊天）<br>[历史版本（35 个）](./历史版本.md) | 386 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk) |
 | [QQ-9.9.36.53644-x64.exe](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe)（NapCat 最后支持的 QQ 版本，build 53644） | 315 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe) |
+| [QQ-9.9.33.52230-x64.exe](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.33.52230-x64.exe)（备用版 QQ，build 52230） | 300 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.33.52230-x64.exe) |
 | [napcat-install-ubuntu-24.04.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip)（Ubuntu 一键安装包） | 3.6 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip) |
+| [napcat-docs-offline.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docs-offline.zip)（NapCat 文档离线存档，136 页） | 11.6 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docs-offline.zip) |
 | [napcat-shell-v4.18.42.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip)（Shell 通用包，需自备 NTQQ） | 34.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip) |
 | [napcat-docker-v4.18.42-amd64.tar](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)（Docker 镜像 amd64） | 583.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar) |
 | [napcat-docker-v4.18.42-arm64.tar](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar)（Docker 镜像 arm64） | 569.9 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-arm64.tar) |
@@ -34,6 +36,7 @@
 | WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk) |
 | Operit | 1.12.2 | Android 8.0+ | [`Operit-1.12.2.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（386 MB） | 安卓端 AI Agent / AI 聊天，带终端、插件与权限体系，开源 [AAswordman/Operit](https://github.com/AAswordman/Operit) |
 | 腾讯 QQ | 9.9.36.53644 | Windows x64 | [`QQ-9.9.36.53644-x64.exe`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe)（315 MB） | NapCat 4.18.42 支持的最高 QQ 版本，再往上会起不来 |
+| 腾讯 QQ | 9.9.33.52230 | Windows x64 | [`QQ-9.9.33.52230-x64.exe`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.33.52230-x64.exe)（300 MB） | 备用降级版本，build 52230 仍在 NapCat 支持范围内 |
 | NapCatQQ | 4.18.42 | Ubuntu 24.04 | [`napcat-install-ubuntu-24.04.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-install-ubuntu-24.04.zip) | Ubuntu 一键安装包（脚本 + 说明） |
 | NapCatQQ | 4.18.42 | 通用 | [`napcat-shell-v4.18.42.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-shell-v4.18.42.zip)（35 MB） | Shell 通用包，需另外安装 NTQQ |
 | NapCatQQ | 4.18.42 | Docker amd64 | [`napcat-docker-v4.18.42-amd64.tar`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docker-v4.18.42-amd64.tar)（584 MB） | 已打包镜像，`docker load` 即用 |
@@ -42,7 +45,7 @@
 | NapCatQQ | 4.18.42 | Windows | [`NapCat.Shell.Windows.Node.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.Node.zip)（119 MB） | Windows Node 运行包 |
 | NapCatQQ | 4.18.42 | Windows | [`NapCat.Shell.Windows.OneKey.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)（1 MB） | Windows 一键安装器 |
 
-> 全部 12 个文件均在 [Releases v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)，上表文件名可直接点击下载。
+> 全部 14 个文件均在 [Releases v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)，上表文件名可直接点击下载。
 
 > NapCatQQ 是基于 NTQQ 的 QQ 机器人协议端，提供 WebUI 与 OneBot 11 接口，可对接 AstrBot / Koishi / NoneBot。
 
@@ -64,6 +67,7 @@ NapCat 4.18.42 只认 **build 40768–53644** 的 QQ，超过就起不来。能�
 
 - [`docs/napcat-ubuntu-安装指引.md`](./docs/napcat-ubuntu-安装指引.md) — NapCatQQ Ubuntu 24.04 安装说明（原站指引存档）
 - [`docs/napcat-公告存档.md`](./docs/napcat-公告存档.md) — NapCatQQ 上架公告原文存档
+- [`napcat-docs-offline.zip`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/napcat-docs-offline.zip) — NapCat 官方文档站离线存档（136 个页面，解压后打开 index.html）
 - [`docs/napcat-install-ubuntu-24.04.sh`](./docs/napcat-install-ubuntu-24.04.sh) — 一键安装脚本
 
 ## 文件在哪
@@ -100,6 +104,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2026-12-13：补入 QQ 9.9.33.52230 备用版与 NapCat 文档离线存档（12 MB）。
 - 2026-12-12：上传 Operit 全部 35 个历史版本（v1.0.0～v1.12.2，约 10.8 GB）到本仓库 Releases，并新增 [历史版本.md](./历史版本.md)。
 - 2026-12-12：加入 Operit 1.12.2（Android AI Agent / AI 聊天，386 MB）。
 - 2026-12-12：补入 QQ 9.9.36.53644（Windows x64）官方安装包，NapCat 4.18.42 能用的最后一个 QQ 版本。
