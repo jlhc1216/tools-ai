@@ -111,6 +111,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2026-12-18：新增 DSH Go 2.1.0（DeepSeek Harness 安卓客户端，Android 8.0+ arm64，275 MB），发布在 [Releases dsh-go-v2.1.0](https://github.com/jlhc1216/tools-ai/releases/tag/dsh-go-v2.1.0)。
 - 2026-12-13：补入 QQ 9.9.33.52230 备用版、NapCat 文档离线存档（12 MB）与最后一版源码 `NapCatQQ-v4.18.42-source.zip`（57 MB，含 WebUI 前后端）。
 - 2026-12-12：上传 Operit 全部 35 个历史版本（v1.0.0～v1.12.2，约 10.8 GB）到本仓库 Releases，并新增 [历史版本.md](./历史版本.md)。
 - 2026-12-12：加入 Operit 1.12.2（Android AI Agent / AI 聊天，386 MB）。
