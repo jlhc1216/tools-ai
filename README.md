@@ -38,7 +38,7 @@
 | 名称 | 版本 | 平台 | 文件 | 说明 |
 | --- | --- | --- | --- | --- |
 | DSH Go | 2.1.0 | Android 8.0+（arm64） | [`dsh-go-2.1.0-arm64.apk`](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.1.0/dsh-go-2.1.0-arm64.apk)（275 MB） | DeepSeek Harness 的安卓客户端，本机运行 Agent，开源 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go) |
-| WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk) |
+| WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk)；配套的 API 网关见 [WorkBuddy2API](#workbuddy2api) |
 | Operit | 1.12.2 | Android 8.0+ | [`Operit-1.12.2.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（386 MB） | 安卓端 AI Agent / AI 聊天，带终端、插件与权限体系，开源 [AAswordman/Operit](https://github.com/AAswordman/Operit) |
 | 腾讯 QQ | 9.9.36.53644 | Windows x64 | [`QQ-9.9.36.53644-x64.exe`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe)（315 MB） | NapCat 4.18.42 支持的最高 QQ 版本，再往上会起不来 |
 | 腾讯 QQ | 9.9.33.52230 | Windows x64 | [`QQ-9.9.33.52230-x64.exe`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.33.52230-x64.exe)（300 MB） | 备用降级版本，build 52230 仍在 NapCat 支持范围内 |
@@ -65,6 +65,30 @@ NapCat 4.18.42 只认 **build 40768–53644** 的 QQ，超过就起不来。能�
 | Linux amd64 / arm64 | 3.2.34-53644 | 已内置在 Docker 镜像里，不用另装 |
 
 装完记得关掉自动升级：9.9.37（54395）、9.9.38（55173）的 build 都超了范围。
+
+## WorkBuddy2API
+
+源码已收录在本仓库 [`workbuddy2api/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api) 目录，版本 0.6.4（schema v8）。
+
+**单用户专属的 WorkBuddy API 网关**：把腾讯 WorkBuddy / CodeBuddy 的额度封装成标准的 **OpenAI Chat + OpenAI Responses + Anthropic Messages** 三协议 API，附带 SQLite 使用记录和 Vue3 管理 WebUI。
+
+- **三协议端点**：`/v1/chat/completions`、`/v1/responses`、`/v1/messages`，统一转换后发往腾讯 `/v2/chat/completions`，支持流式/非流式、tools、`reasoning_content`
+- **登录与账号**：本地 auth 文件（含桌面端 5.6.0+ 的 `$wbEncrypted` 加密登录态）或浏览器扫码 / OAuth 登录；多账号加权轮换、冷却、429/5xx 自动换号，国内版 / 国际版双区域可混池
+- **模型与计费**：每日动态拉取模型目录、低价优先、自动签到领积分
+- **安全与管理**：应用 Key（`sk-...`，HMAC-SHA256 加密存储）、使用记录与用量统计（SQLite）、Host 头校验、`developer` 角色自动归一为 `system`（防上游 11128）
+- **技术栈**：Python 3.11+ / FastAPI / httpx / SQLite；前端 pnpm + Vite + Vue3 + TypeScript + Ant Design Vue
+
+目录内快速开始：
+
+```bash
+cd workbuddy2api
+uv sync && uv run workbuddy2api     # 默认 http://127.0.0.1:8787
+# 或 docker compose up
+```
+
+首次启动自动建库；打开 WebUI 后，在「账号」页添加账号或扫码登录，在「应用」页创建 API Key，再用 `Authorization: Bearer sk-...` 调用 `/v1/chat/completions` 等端点。详细说明见 [`workbuddy2api/README.md`](./workbuddy2api/README.md)、[`README_EN.md`](./workbuddy2api/README_EN.md) 和 [`.env.example`](./workbuddy2api/.env.example)。
+
+> 搬运自 Joy4Fire/Workbuddy2API，原仓库未声明开源许可证，版权归原作者所有；项目内指向原仓库的链接已改为本仓库地址。
 
 ## 文档
 
@@ -111,6 +135,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2026-12-23：收录 WorkBuddy2API 0.6.4 源码到 `workbuddy2api/` 目录（WorkBuddy 额度转 OpenAI/Anthropic 三协议 API 网关），并补充介绍。
 - 2026-12-18：新增 DSH Go 2.1.0（DeepSeek Harness 安卓客户端，Android 8.0+ arm64，275 MB），发布在 [Releases dsh-go-v2.1.0](https://github.com/jlhc1216/tools-ai/releases/tag/dsh-go-v2.1.0)。
 - 2026-12-13：补入 QQ 9.9.33.52230 备用版、NapCat 文档离线存档（12 MB）与最后一版源码 `NapCatQQ-v4.18.42-source.zip`（57 MB，含 WebUI 前后端）。
 - 2026-12-12：上传 Operit 全部 35 个历史版本（v1.0.0～v1.12.2，约 10.8 GB）到本仓库 Releases，并新增 [历史版本.md](./历史版本.md)。

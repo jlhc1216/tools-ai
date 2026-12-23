@@ -1,0 +1,39 @@
+# WorkBuddy2API 单用户网关 — Docker Compose
+# 个人自用：直接挂载宿主机 data/ 与 auths/ 目录，数据持久化在宿主机，
+# 容器可随时重建而数据不丢失（数据库、附件、密钥、auth 文件都在里面）。
+services:
+  workbuddy2api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: workbuddy2api:latest
+    container_name: workbuddy2api
+    restart: unless-stopped
+    healthcheck:
+      # 容器内自检 /health：半死状态让 docker 自动标记 unhealthy（配合 restart 策略）
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8787/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    ports:
+      - "8787:8787"
+    environment:
+      # 监听 0.0.0.0，配合端口映射从本机 localhost 访问
+      HOST: 0.0.0.0
+      PORT: "8787"
+      TZ: Asia/Shanghai
+      # 日志级别。默认 WARNING = 既有行为；排查问题（模型档位降级、max_tokens 裁剪、
+      # 选号与冷却原因等）时改成 INFO，会输出那 30 处 logger.info。
+      # 也可以在宿主机 `LOG_LEVEL=INFO docker-compose up -d` 覆盖，或写进 .env。
+      LOG_LEVEL: "${LOG_LEVEL:-WARNING}"
+      # 个人自用（仅本机 localhost 访问）：无需设置 ADMIN_TOKEN。
+      # 管理端回环校验已在源码中兼容 Docker 端口映射（Host 为 localhost 即放行）。
+      # 如需从局域网/公网访问，在宿主机环境变量或 .env 中设置随机 ADMIN_TOKEN，
+      # 重建容器后在 WebUI 右上角「Token 管理」里填入同一个值。
+      ADMIN_TOKEN: "${ADMIN_TOKEN:-}"
+    volumes:
+      # 持久化宿主机上的运行时数据（数据库/附件/密钥）
+      - ./data:/app/data
+      # 持久化宿主机上的 auth 文件（扫码登录/上传落盘）
+      - ./auths:/app/auths
