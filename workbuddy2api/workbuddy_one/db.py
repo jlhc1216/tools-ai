@@ -76,6 +76,12 @@ class Database:
         self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
+        # WAL 下的推荐组合：synchronous=NORMAL 不再每次 commit 都 fsync 主库文件，
+        # 写入从毫秒级（共享 VPS 上可能几十毫秒）降到微秒级；WAL 模式 + NORMAL 仍然
+        # 保证「应用崩溃不损坏、已提交事务不丢」，仅极端断电可能回退最后几笔事务。
+        # 服务请求链路里 log_usage 在流结束 / 非流式响应返回前同步等待，这一项直接
+        # 影响尾延迟与吞吐，值得从默认的 FULL 降下来。
+        self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute("PRAGMA foreign_keys=ON")
         # 升级有风险：即将执行 schema 迁移（旧版本库 → 当前版本）前先自动备份，
         # 迁移若有 bug 用户可拿备份回滚，而不是丢掉全部历史数据

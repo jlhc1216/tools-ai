@@ -49,8 +49,10 @@ DEFAULT_TIMEOUT = httpx.Timeout(connect=10.0, read=300.0, write=30.0, pool=10.0)
 # 连接池上限：keepalive 复用 + 有界并发。max_connections 与单账号在途上限
 # （config.max_in_flight，默认 3）不在一个量级——池是**进程级**的，要容纳
 # 多个账号 × 各自的并发，同时又不至于无限膨胀。
+# keepalive_expiry 60s：httpx 默认只有 5s，隔几秒再发下一个请求就要重新做
+# TCP+TLS 握手（跨境/跨运营商时首字延迟多 100~400ms）。空闲连接留 60s 复用。
 DEFAULT_LIMITS = httpx.Limits(max_connections=64, max_keepalive_connections=16,
-                              keepalive_expiry=30.0)
+                              keepalive_expiry=60.0)
 # 显式禁用 HTTP/2：上游（APISIX 网关）对 h2 的支持不稳，曾观察到 h2 下的
 # 偶发 RST_STREAM。httpx 的 `http2=False` 是默认值，这里显式写出来是为了
 # 表明"这是刻意的决定，不是没配"。

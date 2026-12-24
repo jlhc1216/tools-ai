@@ -1,6 +1,6 @@
 # WorkBuddy2API
 
-当前版本 **0.6.5 / schema v9**。修复 `credits_expire_at` 存库为 TEXT 导致重启后 `/admin/overview`、`/admin/accounts`、`/admin/models` 全部 500 的问题（v9 迁移改为 REAL + 入口归一），Admin Token 改为常量时间比较，账号限流抖动只向上加。升级与验证见 [0.6.5 发布说明](docs/发布说明-0.6.5.md)；此前版本见 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
+当前版本 **0.6.6 / schema v9**。性能优化（不改接口与 schema）：SQLite 在 WAL 下改为 `synchronous=NORMAL`（写使用记录不再每次 fsync，流结束/非流式返回更快）、上游 HTTP 连接保活从默认 5s 提到 60s（间隔几秒的请求免去重复 TCP/TLS 握手，首字更快）、Chat 流式转发每块只做一次 JSON 解析（原为 3 次）。见 [0.6.6 发布说明](docs/发布说明-0.6.6.md)；0.6.5 修复 `credits_expire_at` 存库为 TEXT 导致重启后管理端 500（v9 迁移 + 入口归一）、Admin Token 常量时间比较、限流抖动只向上加，见 [0.6.5 发布说明](docs/发布说明-0.6.5.md)；此前版本见 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
 
 > 单用户专属的 WorkBuddy API 网关：把腾讯 WorkBuddy / CodeBuddy 额度封装为标准 **OpenAI Chat + Responses + Anthropic Messages 三协议 API**，附带 **SQLite 记录** 与 **Vue3 管理 WebUI**。
 

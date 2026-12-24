@@ -19,7 +19,7 @@ from ..adapters.responses import responses_request_to_chat, ResponsesStreamConve
 from ..gateway import inference
 from ..gateway.attachments import extract_input_text
 from ..gateway.errors import conv_usage, err_anthropic, json_error, safe_err
-from ..gateway.sse import delta_parts, sanitize_chat_sse, with_keepalive
+from ..gateway.sse import delta_parts, process_chat_sse, sanitize_chat_sse, with_keepalive
 from ..reasoning import estimate_tokens, parse_model_aliases
 from ..upstream import build_upstream_body, collect_upstream, UpstreamError
 
@@ -156,19 +156,14 @@ def register(app: FastAPI, ctx) -> None:
                     async for line in lines():
                         if line.startswith("data:") and line[5:].strip() == "[DONE]":
                             break
-                        try:
-                            chunk = json.loads(line[5:].strip()) if line.startswith("data:") else {}
-                        except json.JSONDecodeError:
-                            chunk = {}
-                        if chunk.get("usage"):
-                            _usage = chunk["usage"]
-                        for choice in chunk.get("choices") or []:
-                            if choice.get("finish_reason"):
-                                finish_reason = choice["finish_reason"]
-                        _c, _r = delta_parts(line)
+                        # 一次 json 解析拿齐：记账增量 + 清洗后的透传行 + usage/finish_reason
+                        _c, _r, clean, _chunk_usage, _finish = process_chat_sse(line)
+                        if _chunk_usage:
+                            _usage = _chunk_usage
+                        if _finish:
+                            finish_reason = _finish
                         if _c: _out_parts.append(_c)
                         if _r: _reason_parts.append(_r)
-                        clean = sanitize_chat_sse(line)
                         if clean:
                             # 完成块和后续 usage 一起暂存，确保终态发出前记账。
                             if finish_reason is not None:

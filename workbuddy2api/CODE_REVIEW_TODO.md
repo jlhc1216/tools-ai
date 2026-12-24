@@ -1,6 +1,6 @@
 # Workbuddy2API 代码审查修复清单
 
-> **状态（2026-12-24）：#1–#52 已完成，当前 0.6.5 / schema v9，584 项测试。v9 修复 `credits_expire_at` TEXT→REAL 与重启后管理端 500 见 `docs/发布说明-0.6.5.md`；局域网访问修复见 `docs/发布说明-0.6.4.md`；目录修复见 `docs/模型目录修复-0.6.3.md`。实测免费优先及未知成本探索预算仍待决策，未计为已实现。**
+> **状态（2026-12-24）：#1–#53 已完成，当前 0.6.6 / schema v9，600 项测试。0.6.6 性能优化（SQLite synchronous=NORMAL、连接保活 60s、Chat SSE 单次解析）见 `docs/发布说明-0.6.6.md`；v9 修复 `credits_expire_at` TEXT→REAL 与重启后管理端 500 见 `docs/发布说明-0.6.5.md`；局域网访问修复见 `docs/发布说明-0.6.4.md`；目录修复见 `docs/模型目录修复-0.6.3.md`。实测免费优先及未知成本探索预算仍待决策，未计为已实现。**
 
 ### 52. ✅ 重启后管理端 500：credits_expire_at 存成 TEXT（上游 #2 / #3）
 
@@ -620,3 +620,12 @@ Responses 助手历史与工具结果复用多模态转换；Anthropic tool_resu
 4. **第四批（P3）**：按表逐项，可做可跳过。
 
 每批完成后：`unittest` 全绿 → `pnpm build`（若改了前端）→ 重启本地服务人工过一遍 WebUI（概览/账号/模型/记录页）→ 提示用户 `docker compose up -d --build --force-recreate` 重建容器。
+
+---
+
+### 53. ✅ 已完成（2026-12-24，0.6.6）——响应速度优化（不改接口与 schema）
+
+- **SQLite WAL + `synchronous=NORMAL`**：此前 WAL 下仍是默认 `synchronous=FULL`，每次 `log_usage` 等写入都要 fsync，流式收尾（终态块/`[DONE]` 在记账完成后才发出）与非流式响应被磁盘同步拖慢。改为 NORMAL 后提交为微秒级；WAL + NORMAL 仍保证应用崩溃不损坏、已提交事务不丢，仅极端断电可能回退最后几笔事务。
+- **上游连接保活 60s**：`upstream._get_client()` 之前显式传了 `httpx.Limits(max_connections=50, max_keepalive_connections=20)` 但漏了 `keepalive_expiry`，httpx 默认只有 5s，两轮对话间隔超过 5 秒就要重新 TCP+TLS 握手；现显式 60s。`net.DEFAULT_LIMITS` 同步 30s → 60s。
+- **Chat 流式热路径单次 JSON 解析**：`process_chat_sse()` 一次 `json.loads` 同时产出记账增量（content/reasoning）、清洗后的透传行、usage 与 finish_reason，替代原先路由 + `delta_parts` + `sanitize_chat_sse` 的 3 次解析；`delta_parts` / `sanitize_chat_sse` 保留兼容，测试逐行对比结果一致。
+- 回归测试：`tests/test_perf_tuning_0_6_6.py`（16 项）。

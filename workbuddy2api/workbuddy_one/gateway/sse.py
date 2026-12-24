@@ -42,25 +42,14 @@ def delta_parts(line: str) -> tuple[str, str]:
     return content, reasoning
 
 
-def sanitize_chat_sse(line: str) -> str:
-    """清洗 OpenAI Chat 流式透传行：丢弃空 content/reasoning/refusal/tool_calls 等空 delta。
+def _clean_chunk(chunk: dict) -> str:
+    """对已解析的 chunk 做空 delta 清洗，返回要透传的 SSE 行（空串 = 丢弃）。
 
-    WorkBuddy 上游每个 chunk 都带空 content/reasoning_content，直接透传给
-    OpenAI 兼容客户端会渲染出空白思考块。返回清洗后的 SSE 行；若整行只剩空
-    delta（应被丢弃），返回空字符串。
+    单独拆出来是为了让热路径（process_chat_sse）只做**一次** json.loads。
     """
-    if not (line.startswith("data:") and line[5:].strip() not in ("[DONE]", "")):
-        return line
-    raw = line[5:].strip()
-    try:
-        chunk = json.loads(raw)
-    except json.JSONDecodeError:
-        return line
-    if not isinstance(chunk, dict):
-        return line
     choices = chunk.get("choices")
     if not isinstance(choices, list) or not choices:
-        return line
+        return "data: " + json.dumps(chunk, ensure_ascii=False)
     kept_choices = []
     for choice in choices:
         if not isinstance(choice, dict):
@@ -91,6 +80,79 @@ def sanitize_chat_sse(line: str) -> str:
         return ""
     chunk["choices"] = kept_choices
     return "data: " + json.dumps(chunk, ensure_ascii=False)
+
+
+def sanitize_chat_sse(line: str) -> str:
+    """清洗 OpenAI Chat 流式透传行：丢弃空 content/reasoning/refusal/tool_calls 等空 delta。
+
+    WorkBuddy 上游每个 chunk 都带空 content/reasoning_content，直接透传给
+    OpenAI 兼容客户端会渲染出空白思考块。返回清洗后的 SSE 行；若整行只剩空
+    delta（应被丢弃），返回空字符串。
+    """
+    if not (line.startswith("data:") and line[5:].strip() not in ("[DONE]", "")):
+        return line
+    raw = line[5:].strip()
+    try:
+        chunk = json.loads(raw)
+    except json.JSONDecodeError:
+        return line
+    if not isinstance(chunk, dict):
+        return line
+    return _clean_chunk(chunk)
+
+
+def process_chat_sse(line: str) -> tuple[str, str, str, dict | None, str | None]:
+    """Chat 流式热路径：**一次** json.loads 同时完成「记账增量提取 + 透传清洗」。
+
+    返回 (content, reasoning, clean, usage, finish_reason)：
+      - content / reasoning：与 delta_parts(line) 完全一致的记账增量；
+      - clean：与 sanitize_chat_sse(line) 完全一致的透传行；
+      - usage / finish_reason：上游给的用量与结束原因（无则 None）。
+
+    之前每行要做 3 次 json.loads + 1 次 json.dumps（路由解析 finish_reason /
+    delta_parts / sanitize_chat_sse 各自解析一遍），高速出字时白烧事件循环 CPU，
+    小机器上会拖慢转发。合并成一次解析后单块 CPU 开销降到约 1/3。
+    """
+    if not (line.startswith("data:") and line[5:].strip() not in ("[DONE]", "")):
+        return "", "", line, None, None
+    raw = line[5:].strip()
+    try:
+        chunk = json.loads(raw)
+    except json.JSONDecodeError:
+        return "", "", line, None, None
+    if not isinstance(chunk, dict):
+        return "", "", line, None, None
+
+    content, reasoning = "", ""
+    usage = chunk.get("usage") or None
+    finish_reason = None
+    for choice in chunk.get("choices") or []:
+        if not isinstance(choice, dict):
+            continue
+        if choice.get("finish_reason"):
+            finish_reason = choice["finish_reason"]
+        delta = choice.get("delta") or {}
+        if not isinstance(delta, dict):
+            continue
+        if delta.get("content"):
+            content += delta["content"]
+        rc = delta.get("reasoning_content")
+        if rc:
+            reasoning += rc
+        # 重组工具调用增量（OpenAI 流式格式：name 在首块、arguments 分片递增）
+        for tc in delta.get("tool_calls") or []:
+            if not isinstance(tc, dict):
+                continue
+            fn = tc.get("function") or {}
+            name = fn.get("name")
+            if name:
+                content += f"<tool_call:{name} "
+            args = fn.get("arguments")
+            if args:
+                content += args
+            if tc.get("id") and "arguments" not in fn:
+                content += ">"
+    return content, reasoning, _clean_chunk(chunk), usage, finish_reason
 
 
 async def with_keepalive(gen, interval: float = 15.0):

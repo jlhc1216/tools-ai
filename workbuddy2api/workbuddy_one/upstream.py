@@ -45,7 +45,10 @@ def _get_client() -> httpx.AsyncClient:
         # 传单个数字（如 timeout=300）会让 connect 也变成 300，正是要避免的。
         _client = net.async_client(
             timeout=httpx.Timeout(connect=10.0, read=300.0, write=30.0, pool=10.0),
-            limits=httpx.Limits(max_connections=50, max_keepalive_connections=20),
+            # keepalive_expiry 显式给 60s：不写时 httpx 默认 5s，流结束后隔几秒的
+            # 下一轮对话就会丢掉复用连接、重新握手，首字延迟白涨一截。
+            limits=httpx.Limits(max_connections=50, max_keepalive_connections=20,
+                                keepalive_expiry=60.0),
         )
     return _client
 
