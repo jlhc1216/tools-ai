@@ -16,7 +16,7 @@
 
 | 文件 | 大小 | 下载 |
 | --- | --- | --- |
-| [Workbuddy2API-0.6.5-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.5/Workbuddy2API-0.6.5-source.zip)（WorkBuddy2API 0.6.5 源码包，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览） | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.5/Workbuddy2API-0.6.5-source.zip) |
+| [Workbuddy2API-0.6.6-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.6/Workbuddy2API-0.6.6-source.zip)（WorkBuddy2API 0.6.6 源码包，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览） | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.6/Workbuddy2API-0.6.6-source.zip) |
 | [dsh-go-2.1.0-arm64.apk](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.1.0/dsh-go-2.1.0-arm64.apk)（DSH Go · DeepSeek Harness 安卓客户端） | 275 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.1.0/dsh-go-2.1.0-arm64.apk) |
 | [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
 | [Operit-1.12.2.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（安卓 AI Agent 与 AI 聊天）<br>[历史版本（35 个）](./历史版本.md) | 386 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk) |
@@ -69,7 +69,7 @@ NapCat 4.18.42 只认 **build 40768–53644** 的 QQ，超过就起不来。能�
 
 ## WorkBuddy2API
 
-源码已收录在本仓库 [`workbuddy2api/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api) 目录，版本 0.6.5（schema v9）。也可直接下载源码包 [`Workbuddy2API-0.6.5-source.zip`](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.5/Workbuddy2API-0.6.5-source.zip)（1.3 MB）。
+源码已收录在本仓库 [`workbuddy2api/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api) 目录，版本 0.6.6（schema v9）。也可直接下载源码包 [`Workbuddy2API-0.6.6-source.zip`](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.6/Workbuddy2API-0.6.6-source.zip)（1.3 MB，不含 ecosystem 归档）。
 
 README 里「参考项目」的 11 个开源项目源码也已一并收录在 [`workbuddy2api/ecosystem/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem)（索引见 [ecosystem/README.md](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/README.md)），文档内自引用链接均已改为本仓库地址。
 
@@ -138,6 +138,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2026-12-24：WorkBuddy2API 升级到 0.6.6：响应速度优化（SQLite WAL 下 `synchronous=NORMAL` 写入不再每次 fsync、上游 HTTP 连接保活 5s→60s、Chat 流式每块只解析一次 JSON），无接口/schema 变更；源码包见 [Releases workbuddy2api-v0.6.6](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.6)。
 - 2026-12-24：WorkBuddy2API 升级到 0.6.5（schema v9）：修复重启后管理端 500（`credits_expire_at` 改为 REAL + 入口归一）、Admin Token 常量时间比较、限流抖动只向上加；源码包见 [Releases workbuddy2api-v0.6.5](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.5)。
 - 2026-12-23：收录 WorkBuddy2API 0.6.4 源码到 `workbuddy2api/` 目录（WorkBuddy 额度转 OpenAI/Anthropic 三协议 API 网关），并补充介绍；另在 [Releases workbuddy2api-v0.6.4](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.4) 上传源码压缩包。
 - 2026-12-18：新增 DSH Go 2.1.0（DeepSeek Harness 安卓客户端，Android 8.0+ arm64，275 MB），发布在 [Releases dsh-go-v2.1.0](https://github.com/jlhc1216/tools-ai/releases/tag/dsh-go-v2.1.0)。
