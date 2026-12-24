@@ -1,0 +1,879 @@
+package gateway
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/caigee-cmd/cli2api/internal/accounts"
+	"github.com/caigee-cmd/cli2api/internal/executor"
+	"github.com/caigee-cmd/cli2api/internal/translate"
+)
+
+func (h *Handler) observeCompatibilityStreamFailure(r *http.Request, execution Execution, upstream executor.StreamResult, relayErr error) {
+	if r.Context().Err() == nil && !errors.Is(relayErr, context.Canceled) && !errors.Is(relayErr, context.DeadlineExceeded) && !IsStreamClientDisconnect(relayErr) {
+		h.Executor.ObserveStreamFailure(firstNonEmpty(upstream.PoolAccountID, upstream.AccountID), relayErr, execution.Request.Model)
+	}
+}
+
+func setCompatibilityStreamHeaders(w http.ResponseWriter, accountID, provider string) {
+	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	if accountID != "" {
+		w.Header().Set("X-Qoder-Account", accountID)
+		w.Header().Set("X-CLI2API-Account", accountID)
+	}
+	if provider != "" {
+		w.Header().Set("X-CLI2API-Provider", provider)
+	}
+}
+
+func compatibilityStreamWriter(w http.ResponseWriter) io.Writer {
+	if flusher, ok := w.(http.Flusher); ok {
+		return StreamFlushWriter{W: w, F: flusher}
+	}
+	return w
+}
+
+// relayNativeAnthropicStream copies an upstream Anthropic SSE stream without
+// translating it back to chat-completions. It only restores request-local tool
+// names in content_block_start events; every other member and block type stays
+// byte-for-byte what the provider sent. The stream is scanned rather than
+// copied blindly so request logs still see message_stop and byte counts.
+func relayNativeAnthropicStream(dst io.Writer, src io.Reader, names map[string]string) (StreamRelayStats, error) {
+	stats := StreamRelayStats{UsageSource: "upstream"}
+	scanner := bufio.NewScanner(src)
+	scanner.Buffer(make([]byte, 64*1024), 2<<20)
+	for scanner.Scan() {
+		line := scanner.Text()
+		stats.BytesRead += int64(len(line) + 1)
+		if strings.HasPrefix(line, "data:") {
+			payload := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+			if payload != "" && payload != "[DONE]" {
+				stats.SSEEventCount++
+				var event map[string]any
+				if json.Unmarshal([]byte(payload), &event) == nil {
+					if eventType, _ := event["type"].(string); eventType == "message_stop" {
+						stats.SawDone = true
+					}
+					if len(names) > 0 {
+						restoreAnthropicEventNames(event, names)
+						if encoded, err := json.Marshal(event); err == nil {
+							line = "data: " + string(encoded)
+						}
+					}
+				}
+			}
+		}
+		if _, err := io.WriteString(dst, line+"\n"); err != nil {
+			return stats, err
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return stats, err
+	}
+	return stats, nil
+}
+
+func restoreAnthropicEventNames(value any, names map[string]string) {
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, child := range typed {
+			if key == "name" {
+				if text, ok := child.(string); ok {
+					typed[key] = translate.RestoreToolCallName(text, names)
+					continue
+				}
+			}
+			restoreAnthropicEventNames(child, names)
+		}
+	case []any:
+		for _, child := range typed {
+			restoreAnthropicEventNames(child, names)
+		}
+	}
+}
+
+func streamRequestStatus(err error) string {
+	if err == nil {
+		return accounts.RequestStatusOK
+	}
+	if IsStreamClientDisconnect(err) {
+		return accounts.RequestStatusCanceled
+	}
+	return accounts.RequestStatusError
+}
+
+// streamLogStatus records a completed upstream stream as success even when the
+// caller closes the connection after the terminal frame. A disconnect before
+// that frame stays canceled; anything else stays an error.
+func streamLogStatus(err error, completed bool, clientGone bool) string {
+	status := streamRequestStatus(err)
+	if err == nil {
+		return status
+	}
+	disconnected := clientGone || IsStreamClientDisconnect(err) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
+	if !disconnected {
+		return accounts.RequestStatusError
+	}
+	if completed {
+		return accounts.RequestStatusOK
+	}
+	return accounts.RequestStatusCanceled
+}
+
+func streamTTFB(started time.Time, fallback int, stats StreamRelayStats) int {
+	if stats.FirstTokenAt == nil {
+		return fallback
+	}
+	ttfb := int(stats.FirstTokenAt.Sub(started).Milliseconds())
+	if ttfb < 1 {
+		return 1
+	}
+	return ttfb
+}
+
+func writeSSEEvent(writer io.Writer, event string, payload any) error {
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	if event != "" {
+		if _, err := fmt.Fprintf(writer, "event: %s\n", event); err != nil {
+			return &StreamRelayWriteError{err: err}
+		}
+	}
+	if _, err := fmt.Fprintf(writer, "data: %s\n\n", encoded); err != nil {
+		return &StreamRelayWriteError{err: err}
+	}
+	return nil
+}
+
+func writeAnthropicStreamError(writer io.Writer, err error) error {
+	classified := ClassifyAPIError(err)
+	return writeSSEEvent(writer, "error", map[string]any{"type": "error", "error": map[string]string{"type": anthropicErrorType(classified.Kind), "message": classified.Message}})
+}
+
+func writeResponsesStreamError(writer io.Writer, err error) error {
+	classified := ClassifyAPIError(err)
+	return writeSSEEvent(writer, "error", map[string]any{"type": "error", "error": map[string]any{"type": classified.Type, "code": classified.Code, "message": classified.Message}})
+}
+
+type streamedChatOutput struct {
+	content      strings.Builder
+	reasoning    strings.Builder
+	toolCalls    map[int]*proxyToolCall
+	finishReason string
+	// resolved maps a chunk's tool_call position to the call index it belongs
+	// to, so converters can reuse the same grouping the accumulator chose.
+	resolved []int
+}
+
+func (o *streamedChatOutput) add(payload json.RawMessage) {
+	var chunk struct {
+		Choices []struct {
+			FinishReason string `json:"finish_reason"`
+			Delta        struct {
+				Content          string `json:"content"`
+				ReasoningContent string `json:"reasoning_content"`
+				ToolCalls        []struct {
+					Index    *int   `json:"index"`
+					ID       string `json:"id"`
+					Function struct {
+						Name      string          `json:"name"`
+						Arguments json.RawMessage `json:"arguments"`
+					} `json:"function"`
+				} `json:"tool_calls"`
+			} `json:"delta"`
+		} `json:"choices"`
+	}
+	if json.Unmarshal(payload, &chunk) != nil {
+		return
+	}
+	o.resolved = o.resolved[:0]
+	lastIndex := -1
+	for _, choice := range chunk.Choices {
+		if choice.FinishReason != "" {
+			o.finishReason = choice.FinishReason
+		}
+		if choice.Delta.Content != "" {
+			o.content.WriteString(choice.Delta.Content)
+		}
+		if choice.Delta.ReasoningContent != "" {
+			o.reasoning.WriteString(choice.Delta.ReasoningContent)
+		}
+		for callPosition, delta := range choice.Delta.ToolCalls {
+			if o.toolCalls == nil {
+				o.toolCalls = map[int]*proxyToolCall{}
+			}
+			index := o.resolveToolCallIndex(delta.Index, delta.ID, delta.Function.Name, callPosition, lastIndex)
+			lastIndex = index
+			call := o.toolCalls[index]
+			if call == nil {
+				call = &proxyToolCall{}
+				o.toolCalls[index] = call
+			}
+			if delta.ID != "" {
+				call.ID = delta.ID
+			}
+			if delta.Function.Name != "" {
+				call.Name = delta.Function.Name
+			}
+			call.Arguments = mergeToolArguments(call.Arguments, argumentFragment(delta.Function.Arguments))
+			o.resolved = append(o.resolved, index)
+		}
+	}
+}
+
+// resolveToolCallIndex keeps fragments with one call together. Upstreams that
+// omit `index` either keep streaming the same call (no id/name, fold into
+// the previous one) or start a new call (id or name present, next slot).
+func (o *streamedChatOutput) resolveToolCallIndex(declared *int, id, name string, position, lastIndex int) int {
+	startsCall := id != "" || name != ""
+	switch {
+	case declared != nil && *declared > 0:
+		return *declared
+	case declared != nil && !startsCall:
+		return *declared
+	case declared != nil && startsCall:
+		if o.callIsDifferent(*declared, id, name) {
+			return maxToolCallIndex(o.toolCalls) + 1
+		}
+		return *declared
+	case startsCall:
+		if position == 0 && !o.callIsDifferent(0, id, name) {
+			return 0
+		}
+		return maxToolCallIndex(o.toolCalls) + 1
+	case lastIndex >= 0:
+		return lastIndex
+	default:
+		return position
+	}
+}
+
+// callIsDifferent reports whether this delta starts a new call on an index
+// that already holds one. Two calls of the same tool are common, so the
+// call id is what separates them; a name-only comparison would merge them.
+func (o *streamedChatOutput) callIsDifferent(index int, id, name string) bool {
+	existing := o.toolCalls[index]
+	if existing == nil || (existing.Name == "" && existing.ID == "") {
+		return false
+	}
+	if id != "" && existing.ID != "" {
+		return existing.ID != id
+	}
+	return name != "" && existing.Name != "" && existing.Name != name
+}
+
+func maxToolCallIndex(calls map[int]*proxyToolCall) int {
+	maximum := -1
+	for index := range calls {
+		if index > maximum {
+			maximum = index
+		}
+	}
+	return maximum
+}
+
+// argumentFragment normalizes the arguments field of a stream delta. Some
+// upstreams send a JSON object where the OpenAI schema expects a string; a
+// strict `string` decode would drop the whole chunk, content included.
+func argumentFragment(raw json.RawMessage) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	var value any
+	if json.Unmarshal(raw, &value) == nil {
+		if encoded, err := json.Marshal(value); err == nil {
+			return string(encoded)
+		}
+	}
+	return ""
+}
+
+// mergeToolArguments appends a delta fragment, but tolerates upstreams that
+// resend the whole argument buffer (or its tail) on every chunk — concatenating
+// those blindly is what produces `{"a":1}{"a":1}` and an invalid tool call.
+func mergeToolArguments(base, fragment string) string {
+	if fragment == "" {
+		return base
+	}
+	if base == "" {
+		return fragment
+	}
+	if len(fragment) > len(base) && strings.HasPrefix(fragment, base) {
+		return fragment
+	}
+	if len(fragment) >= 8 && strings.HasSuffix(base, fragment) {
+		return base
+	}
+	return base + fragment
+}
+
+func (o *streamedChatOutput) calls() []proxyToolCall {
+	indexes := make([]int, 0, len(o.toolCalls))
+	for index := range o.toolCalls {
+		indexes = append(indexes, index)
+	}
+	sort.Ints(indexes)
+	calls := make([]proxyToolCall, 0, len(indexes))
+	for _, index := range indexes {
+		call := o.toolCalls[index]
+		if call == nil || call.Name == "" {
+			continue
+		}
+		calls = append(calls, *call)
+	}
+	return calls
+}
+
+func consumeOpenAIStream(body io.Reader, handle func(json.RawMessage, *streamedChatOutput) error) (StreamRelayStats, streamedChatOutput, error) {
+	var stats StreamRelayStats
+	var output streamedChatOutput
+	scanner := bufio.NewScanner(body)
+	scanner.Buffer(make([]byte, 0, 64*1024), maxSSELineSize)
+	var frame []string
+	sawDone := false
+	flush := func() error {
+		if len(frame) == 0 {
+			return nil
+		}
+		eventName, data := parseSSEFrame(frame)
+		frame = nil
+		if classified := classifyStreamSSEError(eventName, data); classified != nil {
+			return classified
+		}
+		if strings.TrimSpace(data) == "[DONE]" {
+			sawDone = true
+			return nil
+		}
+		payload := json.RawMessage(strings.TrimSpace(data))
+		if !json.Valid(payload) {
+			return nil
+		}
+		if usage, ok := ParseStreamUsageLine("data: " + string(payload)); ok {
+			usage.FirstTokenAt = stats.FirstTokenAt
+			usage.SawDone = stats.SawDone
+			stats = usage
+		}
+		beforeContent := output.content.Len()
+		output.add(payload)
+		if stats.FirstTokenAt == nil && output.content.Len() > beforeContent {
+			now := time.Now()
+			stats.FirstTokenAt = &now
+		}
+		return handle(payload, &output)
+	}
+	for scanner.Scan() {
+		line := strings.TrimSuffix(scanner.Text(), "\r")
+		if line == "" {
+			if err := flush(); err != nil {
+				return stats, output, err
+			}
+			continue
+		}
+		frame = append(frame, line)
+	}
+	if err := scanner.Err(); err != nil {
+		return stats, output, executor.StreamReadError(err)
+	}
+	if err := flush(); err != nil {
+		return stats, output, err
+	}
+	if !sawDone {
+		// Several OpenAI-compatible gateways close the connection after the
+		// finish_reason frame without writing [DONE]. Once a finish reason is
+		// present the turn is structurally complete; treating the missing marker
+		// as a truncated stream turns a successful answer into a retryable error.
+		if output.finishReason == "" {
+			return stats, output, executor.StreamIncompleteError()
+		}
+	}
+	stats.SawDone = true
+	return stats, output, nil
+}
+
+func RelayAnthropicStream(writer io.Writer, body io.Reader, requestID, model string) (StreamRelayStats, error) {
+	return RelayAnthropicStreamWithToolNames(writer, body, requestID, model, nil)
+}
+
+func RelayAnthropicStreamWithToolNames(writer io.Writer, body io.Reader, requestID, model string, toolNames map[string]string) (StreamRelayStats, error) {
+	messageID := "msg_" + requestID
+	if err := writeSSEEvent(writer, "message_start", map[string]any{"type": "message_start", "message": map[string]any{
+		"id": messageID, "type": "message", "role": "assistant", "model": model, "content": []any{}, "stop_reason": nil, "stop_sequence": nil,
+		"usage": map[string]int{"input_tokens": 0, "output_tokens": 0},
+	}}); err != nil {
+		return StreamRelayStats{}, err
+	}
+	textStarted := false
+	textBlockIndex := -1
+	thinkingStarted := false
+	thinkingBlockIndex := -1
+	toolBlocks := map[int]int{}
+	nextBlock := 0
+	closeThinking := func() error {
+		if !thinkingStarted {
+			return nil
+		}
+		if err := writeSSEEvent(writer, "content_block_stop", map[string]any{"type": "content_block_stop", "index": thinkingBlockIndex}); err != nil {
+			return err
+		}
+		thinkingStarted = false
+		return nil
+	}
+	closeText := func() error {
+		if !textStarted {
+			return nil
+		}
+		if err := writeSSEEvent(writer, "content_block_stop", map[string]any{"type": "content_block_stop", "index": textBlockIndex}); err != nil {
+			return err
+		}
+		textStarted = false
+		return nil
+	}
+	stats, output, err := consumeOpenAIStream(body, func(payload json.RawMessage, current *streamedChatOutput) error {
+		var chunk struct {
+			Choices []struct {
+				Delta struct {
+					Content          string `json:"content"`
+					ReasoningContent string `json:"reasoning_content"`
+					ToolCalls        []struct {
+						Index    *int   `json:"index"`
+						ID       string `json:"id"`
+						Function struct {
+							Name      string          `json:"name"`
+							Arguments json.RawMessage `json:"arguments"`
+						} `json:"function"`
+					} `json:"tool_calls"`
+				} `json:"delta"`
+			} `json:"choices"`
+		}
+		if json.Unmarshal(payload, &chunk) != nil {
+			return nil
+		}
+		for _, choice := range chunk.Choices {
+			if reasoning := choice.Delta.ReasoningContent; reasoning != "" {
+				// Anthropic streams cannot keep a text block open while a
+				// thinking block starts. Some OpenAI-compatible upstreams emit
+				// late reasoning after text, so close the text block first.
+				if textStarted {
+					if err := closeText(); err != nil {
+						return err
+					}
+				}
+				if !thinkingStarted {
+					thinkingBlockIndex = nextBlock
+					nextBlock++
+					if err := writeSSEEvent(writer, "content_block_start", map[string]any{"type": "content_block_start", "index": thinkingBlockIndex, "content_block": map[string]any{"type": "thinking", "thinking": ""}}); err != nil {
+						return err
+					}
+					thinkingStarted = true
+				}
+				if err := writeSSEEvent(writer, "content_block_delta", map[string]any{"type": "content_block_delta", "index": thinkingBlockIndex, "delta": map[string]string{"type": "thinking_delta", "thinking": reasoning}}); err != nil {
+					return err
+				}
+			}
+			if content := choice.Delta.Content; content != "" {
+				if err := closeThinking(); err != nil {
+					return err
+				}
+				if !textStarted {
+					textBlockIndex = nextBlock
+					nextBlock++
+					if err := writeSSEEvent(writer, "content_block_start", map[string]any{"type": "content_block_start", "index": textBlockIndex, "content_block": map[string]any{"type": "text", "text": ""}}); err != nil {
+						return err
+					}
+					textStarted = true
+				}
+				if err := writeSSEEvent(writer, "content_block_delta", map[string]any{"type": "content_block_delta", "index": textBlockIndex, "delta": map[string]string{"type": "text_delta", "text": content}}); err != nil {
+					return err
+				}
+			}
+			for callPosition, delta := range choice.Delta.ToolCalls {
+				if err := closeThinking(); err != nil {
+					return err
+				}
+				index, ok := resolvedCallIndex(current, callPosition)
+				if !ok {
+					continue
+				}
+				blockIndex, exists := toolBlocks[index]
+				if !exists && delta.Function.Name != "" {
+					if textStarted {
+						if err := closeText(); err != nil {
+							return err
+						}
+					}
+					blockIndex = nextBlock
+					nextBlock++
+					toolBlocks[index] = blockIndex
+					callID := delta.ID
+					if callID == "" {
+						callID = fmt.Sprintf("toolu_%s_%d", requestID, index)
+					}
+					if err := writeSSEEvent(writer, "content_block_start", map[string]any{"type": "content_block_start", "index": blockIndex, "content_block": map[string]any{"type": "tool_use", "id": callID, "name": translate.RestoreToolCallName(delta.Function.Name, toolNames), "input": map[string]any{}}}); err != nil {
+						return err
+					}
+					exists = true
+				}
+				if !exists {
+					continue
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return stats, err
+	}
+	if err := closeThinking(); err != nil {
+		return stats, err
+	}
+	if err := closeText(); err != nil {
+		return stats, err
+	}
+	// Arguments are held until the block closes so they can be normalized
+	// first: a damaged buffer would otherwise reach the client as several
+	// input_json_delta fragments that never parse.
+	if err := writeToolArguments(writer, &output, toolBlocks, requestID, model); err != nil {
+		return stats, err
+	}
+	for _, blockIndex := range sortedBlockIndexes(toolBlocks) {
+		if err := writeSSEEvent(writer, "content_block_stop", map[string]any{"type": "content_block_stop", "index": blockIndex}); err != nil {
+			return stats, err
+		}
+	}
+	calls := output.calls()
+	// message_start goes out before any usage is known, so the final counts,
+	// input included, ride on message_delta.
+	deltaUsage := anthropicUsage(derefInt(stats.PromptTokens), derefInt(stats.CompletionTokens), stats.CacheReadTokens, stats.CacheWriteTokens)
+	if err := writeSSEEvent(writer, "message_delta", map[string]any{"type": "message_delta", "delta": map[string]any{"stop_reason": anthropicStopReason(output.finishReason, calls), "stop_sequence": nil}, "usage": deltaUsage}); err != nil {
+		return stats, err
+	}
+	if err := writeSSEEvent(writer, "message_stop", map[string]string{"type": "message_stop"}); err != nil {
+		return stats, err
+	}
+	stats.SawDone = true
+	return stats, nil
+}
+
+type responsesEventWriter struct {
+	writer         io.Writer
+	sequenceNumber int
+	toolNames      map[string]translate.ResponseToolName
+}
+
+func (w *responsesEventWriter) write(event string, payload any) error {
+	translate.RestoreResponseToolNames(payload, w.toolNames)
+	if object, ok := payload.(map[string]any); ok {
+		object["sequence_number"] = w.sequenceNumber
+		w.sequenceNumber++
+	}
+	return writeSSEEvent(w.writer, event, payload)
+}
+
+func RelayResponsesStream(writer io.Writer, body io.Reader, requestID, model string, names map[string]translate.ResponseToolName) (StreamRelayStats, error) {
+	eventWriter := responsesEventWriter{writer: writer, toolNames: names}
+	responseID := "resp_" + requestID
+	created := time.Now().Unix()
+	inProgress := map[string]any{"id": responseID, "object": "response", "created_at": created, "status": "in_progress", "model": model, "output": []any{}}
+	if err := eventWriter.write("response.created", map[string]any{"type": "response.created", "response": inProgress}); err != nil {
+		return StreamRelayStats{}, err
+	}
+	textStarted := false
+	reasoningStarted := false
+	reasoningID := "rs_" + requestID
+	reasoningText := strings.Builder{}
+	toolAnnounced := map[int]bool{}
+	toolCallIDs := map[int]string{}
+	toolCallNames := map[int]string{}
+	toolOutputIndexes := map[int]int{}
+	nextOutputIndex := 0
+	reasoningOutputIndex := -1
+	textOutputIndex := -1
+	closeReasoning := func() error {
+		if !reasoningStarted {
+			return nil
+		}
+		if err := eventWriter.write("response.reasoning_summary_text.done", map[string]any{"type": "response.reasoning_summary_text.done", "item_id": reasoningID, "output_index": reasoningOutputIndex, "summary_index": 0, "text": reasoningText.String()}); err != nil {
+			return err
+		}
+		if err := eventWriter.write("response.reasoning_summary_part.done", map[string]any{"type": "response.reasoning_summary_part.done", "item_id": reasoningID, "output_index": reasoningOutputIndex, "summary_index": 0, "part": map[string]any{"type": "summary_text", "text": reasoningText.String()}}); err != nil {
+			return err
+		}
+		if err := eventWriter.write("response.output_item.done", map[string]any{"type": "response.output_item.done", "output_index": reasoningOutputIndex, "item": map[string]any{"id": reasoningID, "type": "reasoning", "status": "completed", "summary": []any{map[string]any{"type": "summary_text", "text": reasoningText.String()}}}}); err != nil {
+			return err
+		}
+		reasoningStarted = false
+		return nil
+	}
+	stats, output, err := consumeOpenAIStream(body, func(payload json.RawMessage, current *streamedChatOutput) error {
+		var chunk struct {
+			Choices []struct {
+				Delta struct {
+					Content          string `json:"content"`
+					ReasoningContent string `json:"reasoning_content"`
+					ToolCalls        []struct {
+						Index    *int   `json:"index"`
+						ID       string `json:"id"`
+						Function struct {
+							Name      string          `json:"name"`
+							Arguments json.RawMessage `json:"arguments"`
+						} `json:"function"`
+					} `json:"tool_calls"`
+				} `json:"delta"`
+			} `json:"choices"`
+		}
+		if json.Unmarshal(payload, &chunk) != nil {
+			return nil
+		}
+		for _, choice := range chunk.Choices {
+			if reasoning := choice.Delta.ReasoningContent; reasoning != "" {
+				if !reasoningStarted {
+					reasoningStarted = true
+					reasoningOutputIndex = nextOutputIndex
+					nextOutputIndex++
+					if err := eventWriter.write("response.output_item.added", map[string]any{"type": "response.output_item.added", "output_index": reasoningOutputIndex, "item": map[string]any{"id": reasoningID, "type": "reasoning", "status": "in_progress", "summary": []any{}}}); err != nil {
+						return err
+					}
+					if err := eventWriter.write("response.reasoning_summary_part.added", map[string]any{"type": "response.reasoning_summary_part.added", "item_id": reasoningID, "output_index": reasoningOutputIndex, "summary_index": 0, "part": map[string]any{"type": "summary_text", "text": ""}}); err != nil {
+						return err
+					}
+				}
+				reasoningText.WriteString(reasoning)
+				if err := eventWriter.write("response.reasoning_summary_text.delta", map[string]any{"type": "response.reasoning_summary_text.delta", "item_id": reasoningID, "output_index": reasoningOutputIndex, "summary_index": 0, "delta": reasoning}); err != nil {
+					return err
+				}
+			}
+			if content := choice.Delta.Content; content != "" {
+				if err := closeReasoning(); err != nil {
+					return err
+				}
+				if !textStarted {
+					textOutputIndex = nextOutputIndex
+					nextOutputIndex++
+					if err := eventWriter.write("response.output_item.added", map[string]any{"type": "response.output_item.added", "output_index": textOutputIndex, "item": map[string]any{"id": "msg_" + requestID, "type": "message", "status": "in_progress", "role": "assistant", "content": []any{}}}); err != nil {
+						return err
+					}
+					if err := eventWriter.write("response.content_part.added", map[string]any{"type": "response.content_part.added", "item_id": "msg_" + requestID, "output_index": textOutputIndex, "content_index": 0, "part": map[string]any{"type": "output_text", "text": "", "annotations": []any{}}}); err != nil {
+						return err
+					}
+					textStarted = true
+				}
+				if err := eventWriter.write("response.output_text.delta", map[string]any{"type": "response.output_text.delta", "item_id": "msg_" + requestID, "output_index": textOutputIndex, "content_index": 0, "delta": content}); err != nil {
+					return err
+				}
+			}
+			for callPosition, delta := range choice.Delta.ToolCalls {
+				index, ok := resolvedCallIndex(current, callPosition)
+				if !ok {
+					continue
+				}
+				if err := closeReasoning(); err != nil {
+					return err
+				}
+				if delta.ID != "" {
+					toolCallIDs[index] = delta.ID
+				}
+				if delta.Function.Name != "" {
+					toolCallNames[index] = delta.Function.Name
+				}
+				if toolCallIDs[index] == "" {
+					toolCallIDs[index] = fmt.Sprintf("call_%s_%d", requestID, index)
+				}
+				if delta.Function.Name != "" && !toolAnnounced[index] {
+					toolOutputIndexes[index] = nextOutputIndex
+					nextOutputIndex++
+					item := map[string]any{"id": fmt.Sprintf("fc_%s_%d", requestID, index), "type": "function_call", "status": "in_progress", "call_id": toolCallIDs[index], "name": toolCallNames[index], "arguments": ""}
+					if namespace, name, custom := translate.DecodeCustomToolName(toolCallNames[index]); custom {
+						item = map[string]any{"id": fmt.Sprintf("ctc_%s_%d", requestID, index), "type": "custom_tool_call", "status": "in_progress", "call_id": toolCallIDs[index], "name": name, "input": ""}
+						if namespace != "" {
+							item["namespace"] = namespace
+						}
+					}
+					if err := eventWriter.write("response.output_item.added", map[string]any{"type": "response.output_item.added", "output_index": toolOutputIndexes[index], "item": item}); err != nil {
+						return err
+					}
+					toolAnnounced[index] = true
+				}
+				// Arguments are not streamed as deltas: a damaged buffer would
+				// reach the client as fragments that never parse. The normalized
+				// full string is delivered once in response.function_call_arguments.done.
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return stats, err
+	}
+	stats.FinishReason = output.finishReason
+	if err := closeReasoning(); err != nil {
+		return stats, err
+	}
+	content := output.content.String()
+	calls := output.calls()
+	if normalizeProxyToolCallArguments(calls) {
+		log.Printf("tool call arguments normalized request_id=%q model=%q finish_reason=%q calls=%d", requestID, model, output.finishReason, len(calls))
+	}
+	if textStarted {
+		if err := eventWriter.write("response.output_text.done", map[string]any{"type": "response.output_text.done", "item_id": "msg_" + requestID, "output_index": textOutputIndex, "content_index": 0, "text": content}); err != nil {
+			return stats, err
+		}
+		if err := eventWriter.write("response.content_part.done", map[string]any{"type": "response.content_part.done", "item_id": "msg_" + requestID, "output_index": textOutputIndex, "content_index": 0, "part": map[string]any{"type": "output_text", "text": content, "annotations": []any{}}}); err != nil {
+			return stats, err
+		}
+		if err := eventWriter.write("response.output_item.done", map[string]any{"type": "response.output_item.done", "output_index": textOutputIndex, "item": responsesOutputItems(requestID, content, "", nil)[0]}); err != nil {
+			return stats, err
+		}
+	}
+	for callIndex, call := range calls {
+		if call.ID == "" {
+			call.ID = toolCallIDs[callIndex]
+			if call.ID == "" {
+				call.ID = fmt.Sprintf("call_%s_%d", requestID, callIndex)
+			}
+		}
+		item := proxyToolCallItem(requestID, callIndex, call)
+		outputIndex, ok := toolOutputIndexes[callIndex]
+		if !ok {
+			outputIndex = nextOutputIndex
+			nextOutputIndex++
+		}
+		if namespace, name, custom := translate.DecodeCustomToolName(call.Name); custom {
+			input := ""
+			var payload struct {
+				Input string `json:"input"`
+			}
+			if json.Unmarshal([]byte(call.Arguments), &payload) == nil {
+				input = payload.Input
+			} else {
+				input = call.Arguments
+			}
+			if !toolAnnounced[callIndex] {
+				added := map[string]any{"id": item["id"], "type": "custom_tool_call", "status": "in_progress", "call_id": call.ID, "name": name, "input": ""}
+				if namespace != "" {
+					added["namespace"] = namespace
+				}
+				if err := eventWriter.write("response.output_item.added", map[string]any{"type": "response.output_item.added", "output_index": outputIndex, "item": added}); err != nil {
+					return stats, err
+				}
+			}
+			if input != "" {
+				if err := eventWriter.write("response.custom_tool_call_input.delta", map[string]any{"type": "response.custom_tool_call_input.delta", "output_index": outputIndex, "item_id": item["id"], "call_id": call.ID, "delta": input}); err != nil {
+					return stats, err
+				}
+			}
+			if err := eventWriter.write("response.custom_tool_call_input.done", map[string]any{"type": "response.custom_tool_call_input.done", "output_index": outputIndex, "item_id": item["id"], "call_id": call.ID, "name": name, "input": input}); err != nil {
+				return stats, err
+			}
+		} else {
+			if !toolAnnounced[callIndex] {
+				if err := eventWriter.write("response.output_item.added", map[string]any{"type": "response.output_item.added", "output_index": outputIndex, "item": map[string]any{"id": item["id"], "type": "function_call", "status": "in_progress", "call_id": call.ID, "name": call.Name, "arguments": ""}}); err != nil {
+					return stats, err
+				}
+			}
+			// The normalized string goes out once, as a single delta followed by
+			// done: clients that concatenate deltas get the same text as clients
+			// that read the done event, and neither ever sees a broken fragment.
+			if call.Arguments != "" {
+				if err := eventWriter.write("response.function_call_arguments.delta", map[string]any{"type": "response.function_call_arguments.delta", "output_index": outputIndex, "item_id": item["id"], "call_id": call.ID, "name": call.Name, "delta": call.Arguments}); err != nil {
+					return stats, err
+				}
+			}
+			if err := eventWriter.write("response.function_call_arguments.done", map[string]any{"type": "response.function_call_arguments.done", "output_index": outputIndex, "item_id": item["id"], "call_id": call.ID, "name": call.Name, "arguments": call.Arguments}); err != nil {
+				return stats, err
+			}
+		}
+		if err := eventWriter.write("response.output_item.done", map[string]any{"type": "response.output_item.done", "output_index": outputIndex, "item": item}); err != nil {
+			return stats, err
+		}
+	}
+	terminal := responsesTerminalForFinishReason(output.finishReason)
+	response := responsesResponse(
+		requestID, model, content, output.reasoning.String(), calls,
+		derefInt(stats.PromptTokens), derefInt(stats.CompletionTokens), output.finishReason,
+		stats.CacheReadTokens, stats.CacheWriteTokens, stats.CachedTokens, stats.ReasoningTokens,
+	)
+	if err := eventWriter.write(terminal.event, map[string]any{"type": terminal.event, "response": response}); err != nil {
+		return stats, err
+	}
+	return stats, nil
+}
+
+// writeToolArguments emits one normalized input_json_delta per tool block. The
+// Anthropic wire format has no way to retract a delta, so the arguments are
+// buffered to block-close time; that keeps a damaged buffer from reaching the
+// client as fragments that never parse.
+func writeToolArguments(writer io.Writer, output *streamedChatOutput, toolBlocks map[int]int, requestID, model string) error {
+	if output == nil {
+		return nil
+	}
+	indexes := make([]int, 0, len(toolBlocks))
+	for index := range toolBlocks {
+		indexes = append(indexes, index)
+	}
+	sort.Ints(indexes)
+	for _, index := range indexes {
+		blockIndex := toolBlocks[index]
+		call := output.toolCalls[index]
+		if call == nil || strings.TrimSpace(call.Arguments) == "" {
+			continue
+		}
+		arguments, changed := translate.NormalizeToolCallArguments(call.Arguments)
+		if changed {
+			log.Printf("tool call arguments normalized request_id=%q model=%q tool=%q truncated=%v", requestID, model, call.Name, !json.Valid([]byte(strings.TrimSpace(call.Arguments))))
+		}
+		if err := writeSSEEvent(writer, "content_block_delta", map[string]any{"type": "content_block_delta", "index": blockIndex, "delta": map[string]string{"type": "input_json_delta", "partial_json": arguments}}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func resolvedCallIndex(output *streamedChatOutput, position int) (int, bool) {
+	if output == nil || position >= len(output.resolved) {
+		return 0, false
+	}
+	return output.resolved[position], true
+}
+
+func accumulatedToolArguments(output *streamedChatOutput, index int) string {
+	if output == nil {
+		return ""
+	}
+	if call := output.toolCalls[index]; call != nil {
+		return call.Arguments
+	}
+	return ""
+}
+
+func sortedBlockIndexes(blocks map[int]int) []int {
+	indexes := make([]int, 0, len(blocks))
+	for _, blockIndex := range blocks {
+		indexes = append(indexes, blockIndex)
+	}
+	sort.Ints(indexes)
+	return indexes
+}
+
+func derefInt(value *int) int {
+	if value == nil {
+		return 0
+	}
+	return *value
+}

@@ -1,0 +1,7 @@
+{
+  "name": "codebuddy-workbuddy-checkin",
+  "version": "1.0.0",
+  "dependencies": {
+    "playwright": "^1.40.0"
+  }
+}

@@ -1,0 +1,41 @@
+[project]
+name = "workbuddy2api"
+version = "2.0.9"
+description = "Local OpenAI/Responses/Anthropic compatible proxy for CodeBuddy"
+readme = "README.md"
+license-files = ["LICENSE", "LICENSE-CodeArts2API.txt", "THIRD_PARTY_NOTICES.txt"]
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.104.0",
+    "uvicorn>=0.24.0",
+    "httpx[socks]>=0.25.0",
+    "websockets>=12,<16",
+    "cryptography>=41.0",
+    "requests>=2.31.0",
+    "buddy-agent-auth>=0.1.2,<0.2",
+    "buddy-agent-checkin[workbuddy]>=0.1.4,<0.2",
+    "tiktoken>=0.12,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+]
+
+[project.scripts]
+workbuddy2api = "codebuddy_proxy.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+codebuddy_proxy = ["models_config.*.json", "admin.html", "default_prompt.md", "tokenizer_data/*.gz", "tokenizer_data/*.txt"]
+
+[dependency-groups]
+dev = [
+    "pytest>=7.4.0",
+]

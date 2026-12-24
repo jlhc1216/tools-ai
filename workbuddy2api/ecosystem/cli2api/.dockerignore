@@ -1,0 +1,15 @@
+.git
+.env
+deploy/.env
+**/node_modules
+frontend/dist
+internal/webui/static
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.tar
+capture-raw
+docs/PRIVATE_DEPLOYMENT.md
+docs/private
+.DS_Store

@@ -1,0 +1,295 @@
+package runtime
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/caigee-cmd/cli2api/internal/accounts"
+	"github.com/caigee-cmd/cli2api/internal/events"
+	"github.com/caigee-cmd/cli2api/internal/providers"
+	"github.com/caigee-cmd/cli2api/internal/providers/qoder"
+)
+
+// QuotaRefreshError reports an upstream quota refresh failure without
+// implying that the account itself is unhealthy or unavailable.
+type QuotaRefreshError struct{ Err error }
+
+func (e *QuotaRefreshError) Error() string { return e.Err.Error() }
+func (e *QuotaRefreshError) Unwrap() error { return e.Err }
+
+// Quota snapshots: pool MergeQuota then Store.SaveQuota. Worker JSON is Qoder-only;
+// in-process providers use AccountProber.Quota.
+
+func (m *Manager) fetchProviderQuota(ctx context.Context, accountID string, prober providers.AccountProber) {
+	if prober == nil {
+		return
+	}
+	release, ok := m.acquireQuotaFetch(ctx, accountID)
+	if !ok {
+		return
+	}
+	defer release()
+	info, err := prober.Quota(ctx, accountID)
+	if err != nil || info == nil || !quotaInfoHasWindows(info) {
+		// An empty snapshot is "not fetched yet", not a zero balance. Saving it
+		// makes the account card render 0/0 and hides a later real reading.
+		return
+	}
+	quota := quotaSnapshotFromInfo(info)
+	if info.ProviderID == "kiro" {
+		m.preserveStoredOverage(ctx, accountID, quota)
+	}
+	m.persistQuota(ctx, accountID, quota)
+	m.clearRecoveredDevinQuota(ctx, accountID, info)
+}
+
+// fetchProviderQuotaErr is fetchProviderQuota but surfaces a quota-probe
+// failure (and an empty/unknown snapshot) so a manual "refresh credits" can
+// report that the number could not be refreshed. A quota outage still never
+// flips readiness in persistQuota.
+func (m *Manager) fetchProviderQuotaErr(ctx context.Context, accountID string, prober providers.AccountProber) error {
+	_, err := m.fetchProviderQuotaSnapshot(ctx, accountID, prober, true)
+	return err
+}
+
+// fetchProviderQuotaSnapshot probes credits. publish stores that snapshot
+// and, for Kiro, keeps a confirmed switch the payload omitted. SyncOverage
+// passes publish false: it already holds the switch it just read and writes
+// the quota once, so this probe cannot flash the previous status.
+func (m *Manager) fetchProviderQuotaSnapshot(ctx context.Context, accountID string, prober providers.AccountProber, publish bool) (*QuotaSnapshot, error) {
+	if prober == nil {
+		return nil, nil
+	}
+	release, ok := m.acquireQuotaFetch(ctx, accountID)
+	if !ok {
+		return nil, &QuotaRefreshError{Err: ctx.Err()}
+	}
+	defer release()
+	info, err := prober.Quota(ctx, accountID)
+	if err != nil {
+		return nil, &QuotaRefreshError{Err: fmt.Errorf("fetch quota account=%s: %w", accountID, err)}
+	}
+	if info == nil || !quotaInfoHasWindows(info) {
+		return nil, &QuotaRefreshError{Err: fmt.Errorf("fetch quota account=%s: empty response", accountID)}
+	}
+	quota := quotaSnapshotFromInfo(info)
+	if publish && info.ProviderID == "kiro" {
+		m.preserveStoredOverage(ctx, accountID, quota)
+	}
+	if publish {
+		m.persistQuota(ctx, accountID, quota)
+		m.clearRecoveredDevinQuota(ctx, accountID, info)
+	}
+	return quota, nil
+}
+
+// preserveStoredOverage keeps a confirmed Kiro switch on a credit refresh
+// that did not report one. A billed amount already on that refresh stays.
+func (m *Manager) preserveStoredOverage(ctx context.Context, accountID string, quota *QuotaSnapshot) {
+	if m == nil {
+		return
+	}
+	keepStoredOverage(m.quotaFor(ctx, accountID), quota)
+}
+
+// quotaSnapshotFromInfo maps a provider QuotaInfo onto the persisted snapshot,
+// keeping provider-specific fields (WorkBuddy expiry/packages, Codex plan) from
+// leaking onto other providers.
+func quotaSnapshotFromInfo(info *providers.QuotaInfo) *QuotaSnapshot {
+	unit := info.Unit
+	if unit == "" {
+		unit = "credits"
+	}
+	quota := &QuotaSnapshot{
+		Used:       info.Used,
+		Total:      info.Total,
+		Remaining:  info.Remaining,
+		Percentage: info.Percentage,
+		Unit:       unit,
+		Exceeded:   info.Exceeded,
+		FetchedAt:  info.FetchedAt,
+		Windows:    quotaWindowsFromInfo(info.Windows),
+	}
+	if info.ProviderID == "codearts" {
+		quota.PeriodEndDate = info.PeriodEndDate
+		quota.ExpiringSoonCredits = info.ExpiringSoonCredits
+	}
+	// Qoder reports a plan/add-on/organization-package breakdown that the
+	// browser/worker path persists; carry it through so a token account's card
+	// shows the same detail lines instead of collapsing to a single headline.
+	if info.ProviderID == "qoder" {
+		quota.HasAddOn = info.HasAddOn
+		quota.AddOnUsed = info.AddOnUsed
+		quota.AddOnTotal = info.AddOnTotal
+		quota.AddOnRemaining = info.AddOnRemaining
+		quota.AddOnUnit = info.AddOnUnit
+		quota.AddOnAvailable = info.AddOnAvailable
+		quota.HasResourcePackage = info.HasResourcePackage
+		quota.ResourcePackageUsed = info.ResourcePackageUsed
+		quota.ResourcePackageTotal = info.ResourcePackageTotal
+		quota.ResourcePackageRemaining = info.ResourcePackageRemaining
+		quota.ResourcePackageUnit = info.ResourcePackageUnit
+		quota.ResourcePackageAvailable = info.ResourcePackageAvailable
+	}
+	// Package-expiry detail comes from WorkBuddy packs, MiniMax Code credit
+	// detail, and QwenWork active wallets. Keep other providers from leaking a
+	// stale or fabricated expiry into the snapshot.
+	if info.ProviderID == "workbuddy" || info.ProviderID == "minimaxcode" || info.ProviderID == "qwenwork" {
+		quota.ExpiresAt = info.ExpiresAt
+		quota.ExpiringRemain = info.ExpiringRemain
+		quota.Packages = quotaPackagesFromInfo(info.Packages)
+	}
+	// Codex, Kiro and MiniMax Code report a subscription tier the account card
+	// shows.
+	if info.ProviderID == "codex" || info.ProviderID == "kiro" || info.ProviderID == "minimaxcode" {
+		quota.Plan = strings.TrimSpace(info.Plan)
+	}
+	if info.ProviderID == "kiro" && info.Overage != nil {
+		quota.OverageStatus = info.Overage.Status
+		quota.OverageCapability = info.Overage.Capability
+		quota.OverageCap = info.Overage.Cap
+		quota.OverageRate = info.Overage.Rate
+		quota.OverageCurrent = info.Overage.Current
+	}
+	return quota
+}
+
+// clearRecoveredDevinQuota drops an account-wide quota cooldown once
+// GetUserStatus shows remaining daily/weekly usage. Model-scoped capacity
+// 429s stay put; only the credential-wide window is recovered here.
+func (m *Manager) clearRecoveredDevinQuota(ctx context.Context, accountID string, info *providers.QuotaInfo) {
+	if m == nil || info == nil || info.ProviderID != "devin" || info.Exceeded || !quotaWindowsHaveRemaining(info.Windows) {
+		return
+	}
+	item, ok := m.pool.ByID(accountID)
+	if !ok || item.DownUntil.IsZero() || time.Now().After(item.DownUntil) {
+		return
+	}
+	// Probe success clears LastKind while leaving DownUntil. Recover
+	// quota cooldown unless a non-quota failure still owns the account.
+	if item.LastKind != "" && item.LastKind != accounts.KindQuota {
+		return
+	}
+	m.pool.ClearAccountQuotaCooldown(accountID)
+	m.Flush()
+	_ = ctx
+}
+
+func quotaWindowsHaveRemaining(windows []providers.QuotaWindow) bool {
+	if len(windows) == 0 {
+		return false
+	}
+	for _, window := range windows {
+		if window.Exceeded || window.Remaining <= 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func quotaPackagesFromInfo(packages []providers.QuotaPackage) []accounts.QuotaPackage {
+	if len(packages) == 0 {
+		return nil
+	}
+	out := make([]accounts.QuotaPackage, 0, len(packages))
+	for _, pkg := range packages {
+		unit := pkg.Unit
+		if unit == "" {
+			unit = "credits"
+		}
+		out = append(out, accounts.QuotaPackage{
+			Remain:  pkg.Remain,
+			Used:    pkg.Used,
+			Size:    pkg.Size,
+			Unit:    unit,
+			Scope:   pkg.Scope,
+			EndsAt:  pkg.EndsAt,
+			EndTime: pkg.EndTime,
+		})
+	}
+	return out
+}
+
+func quotaInfoHasWindows(info *providers.QuotaInfo) bool {
+	if info == nil {
+		return false
+	}
+	if len(info.Windows) > 0 || len(info.Packages) > 0 {
+		return true
+	}
+	return info.Total > 0 || info.Used > 0 || info.Remaining > 0 || info.Percentage > 0 || info.Exceeded
+}
+
+func quotaWindowsFromInfo(windows []providers.QuotaWindow) []accounts.QuotaWindow {
+	if len(windows) == 0 {
+		return nil
+	}
+	out := make([]accounts.QuotaWindow, 0, len(windows))
+	for _, window := range windows {
+		unit := window.Unit
+		if unit == "" {
+			unit = "credits"
+		}
+		out = append(out, accounts.QuotaWindow{
+			ID:         window.ID,
+			Label:      window.Label,
+			Used:       window.Used,
+			Total:      window.Total,
+			Remaining:  window.Remaining,
+			Percentage: window.Percentage,
+			Unit:       unit,
+			ResetAt:    window.ResetAt,
+			Exceeded:   window.Exceeded,
+		})
+	}
+	return out
+}
+
+func (m *Manager) persistQuota(ctx context.Context, accountID string, quota *QuotaSnapshot) {
+	if quota == nil {
+		return
+	}
+	if m.forceReady(accountID) {
+		// Local/dev override: keep the account routable even when upstream
+		// still reports a hard zero balance. Marker file:
+		//   $QODER_DATA_DIR/force-ready/<accountID>
+		quota.Exceeded = false
+		if quota.Remaining <= 0 {
+			quota.Remaining = 1
+		}
+		if quota.Percentage >= 100 {
+			quota.Percentage = 99
+		}
+	}
+	m.pool.MergeQuota(accountID, quota)
+	if err := m.store.SaveQuota(ctx, accountID, quota); err != nil {
+		log.Printf("persist quota account=%s: %v", accountID, err)
+		return
+	}
+	if m.events != nil {
+		m.events.Publish(events.TypeQuota, accountID, "", events.QuotaState{AccountID: accountID, Quota: quota})
+	}
+}
+
+func (m *Manager) fetchQuota(ctx context.Context, accountID, workerURL string, force bool) error {
+	if strings.TrimSpace(workerURL) == "" {
+		return fmt.Errorf("quota worker URL is empty")
+	}
+	client := qoder.WorkerClient{
+		HTTP:        &http.Client{Timeout: 5 * time.Second},
+		ProxyAPIKey: m.ProxyAPIKey(),
+	}
+	quota, err := client.Quota(ctx, workerURL, force)
+	if err != nil || quota == nil {
+		if err != nil {
+			return &QuotaRefreshError{Err: fmt.Errorf("fetch quota account=%s: %w", accountID, err)}
+		}
+		return &QuotaRefreshError{Err: fmt.Errorf("fetch quota account=%s: empty response", accountID)}
+	}
+	m.persistQuota(ctx, accountID, quota)
+	return nil
+}

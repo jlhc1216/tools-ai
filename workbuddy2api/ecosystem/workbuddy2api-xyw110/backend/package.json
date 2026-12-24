@@ -1,0 +1,40 @@
+{
+  "name": "workbuddy2api",
+  "version": "1.0.0",
+  "description": "CodeBuddy GLM 5.2 API 反代服务 — 将 CodeBuddy 额度转为标准 OpenAI 兼容接口",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "start:prod": "node dist/index.js",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "checkin:once": "tsx src/scripts/run-checkin-once.ts",
+    "leaderboard:once": "tsx src/scripts/run-leaderboard-once.ts",
+    "leaderboard:probe": "tsx src/scripts/probe-llm-stats.ts",
+    "leaderboard:test": "tsx test/leaderboard.unit.ts",
+    "credentials:test": "tsx test/credentials.unit.ts",
+    "checkin:test": "tsx test/checkin-all.unit.ts",
+    "guard:test": "tsx test/tool-guard.unit.ts",
+    "translate:test": "tsx test/translate-tool.unit.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.0",
+    "@fastify/multipart": "^9.4.0",
+    "@fastify/static": "^10.1.0",
+    "dotenv": "^17.4.2",
+    "fastify": "^5.0.0",
+    "pino": "^9.0.0",
+    "pino-pretty": "^11.0.0",
+    "undici-types": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

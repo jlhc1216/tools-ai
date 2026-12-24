@@ -226,22 +226,22 @@ refresh time, and daily token keep-alive time.
 
 ## References
 
-This project draws on the following open-source projects (all archived in this repo under `ReferenceProject/`):
+This project draws on the following open-source projects (source archived in this repository under [`ecosystem/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem), see [`ecosystem/README.md`](./ecosystem/README.md)):
 
 | Project | GitHub |
 |---|---|
-| Buddy2api | https://github.com/wicm84266964/Buddy2api |
-| cli2api | https://github.com/caigee-cmd/cli2api |
-| codebuddy-workbuddy-checkin | https://github.com/olaycc37-cyber/codebuddy-workbuddy-checkin |
-| codebuddy2api | https://github.com/ShouZhuo0413/codebuddy2api |
-| codebuddy2openai | https://github.com/HanHan666666/codebuddy2openai |
-| dsh-llm-workbuddy | https://github.com/Axiaohungry/dsh-llm-workbuddy |
-| workbuddy-account-hub | https://github.com/xmgzxmgz/workbuddy-account-hub |
-| workbuddy-daily-checkin | https://github.com/baokun-l/workbuddy-daily-checkin |
-| workbuddy2api (hawklithm) | https://github.com/hawklithm/workbuddy2api |
-| workbuddy2api (Sliverkiss) | https://github.com/Sliverkiss/workbuddy2api |
-| WorkBuddy2API (Tom6814) | https://github.com/Tom6814/WorkBuddy2API |
-| WorkBuddy2Api (XYW110) | https://github.com/XYW110/WorkBuddy2Api |
+| Buddy2api | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/Buddy2api](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/Buddy2api) |
+| cli2api | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/cli2api](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/cli2api) |
+| codebuddy-workbuddy-checkin | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy-workbuddy-checkin](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy-workbuddy-checkin) |
+| codebuddy2api | 原仓库已删除（404），未收录 |
+| codebuddy2openai | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy2openai](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy2openai) |
+| dsh-llm-workbuddy | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/dsh-llm-workbuddy](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/dsh-llm-workbuddy) |
+| workbuddy-account-hub | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-account-hub](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-account-hub) |
+| workbuddy-daily-checkin | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-daily-checkin](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-daily-checkin) |
+| workbuddy2api (hawklithm) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-hawklithm](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-hawklithm) |
+| workbuddy2api (Sliverkiss) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-sliverkiss](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-sliverkiss) |
+| WorkBuddy2API (Tom6814) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-tom6814](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-tom6814) |
+| WorkBuddy2Api (XYW110) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-xyw110](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-xyw110) |
 
 ## Disclaimer
 

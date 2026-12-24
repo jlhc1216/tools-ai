@@ -1,0 +1,20 @@
+# ===== Runtime log (contains personal run info, regenerated on each run) =====
+checkin.log
+checkin.log.old
+
+# ===== Token cache (SENSITIVE: contains a live access token, never commit) =====
+wb_token_cache.json
+wb_token_cache.json.tmp
+
+# ===== Python cache =====
+__pycache__/
+
+# ===== WorkBuddy workspace memory (private) =====
+.workbuddy/
+
+# ===== Leftover test artifacts =====
+.task_event.xml
+
+# ===== OS / editor noise =====
+.DS_Store
+Thumbs.db

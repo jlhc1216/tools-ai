@@ -71,6 +71,8 @@ NapCat 4.18.42 只认 **build 40768–53644** 的 QQ，超过就起不来。能�
 
 源码已收录在本仓库 [`workbuddy2api/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api) 目录，版本 0.6.5（schema v9）。也可直接下载源码包 [`Workbuddy2API-0.6.5-source.zip`](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.5/Workbuddy2API-0.6.5-source.zip)（1.3 MB）。
 
+README 里「参考项目」的 11 个开源项目源码也已一并收录在 [`workbuddy2api/ecosystem/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem)（索引见 [ecosystem/README.md](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/README.md)），文档内自引用链接均已改为本仓库地址。
+
 **单用户专属的 WorkBuddy API 网关**：把腾讯 WorkBuddy / CodeBuddy 的额度封装成标准的 **OpenAI Chat + OpenAI Responses + Anthropic Messages** 三协议 API，附带 SQLite 使用记录和 Vue3 管理 WebUI。
 
 - **三协议端点**：`/v1/chat/completions`、`/v1/responses`、`/v1/messages`，统一转换后发往腾讯 `/v2/chat/completions`，支持流式/非流式、tools、`reasoning_content`

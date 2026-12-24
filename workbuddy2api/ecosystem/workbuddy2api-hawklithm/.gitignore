@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# 虚拟环境
+.venv/
+.venv_fastapi/
+venv/
+ENV/
+env/
+
+# uv
+.uv/
+uv.lock
+
+# 日志
+logs/
+*.log
+*.jsonl
+
+# Mock data (may contain sensitive info)
+fixtures/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 构建
+dist/
+build/
+*.egg-info/
+
+# 临时文件
+*.tmp
+.DS_Store
+# 将 CODE_REVIEW md 文档添加到 .gitignore
+# 文档（除了 README）
+*.md
+!README.md
+!README_zh.md
+!ACCOUNT_MANAGER_PLAN.md
+!ACCOUNT_MANAGER_ACCEPTANCE.md
+!docs/session-account-routing.md
+!docs/loomy-integration.md
+!docs/proxy-overview.md
+!docs/qoder-provider-integration.md
+!docs/codearts-renewal.md
+!research/loomy_tdid/*.md
+!research/loomy_tdid/fixtures/
+
+# VS Code 扩展文件
+*.vsix
+
+# 归档的临时文件和分析文档
+archive/
+.codegraph/
+
+# patch 产生的备份/原始/拒绝文件
+*.backup
+*.orig
+*.rej
+!docs/buddy-context-migration-2026-11-18.md
+!docs/buddy-upstream-alignment-2026-11-21.md
+!src/codebuddy_proxy/default_prompt.md
+
+# Local prompt-extraction research artifacts (not runtime resources)
+/docs/assets/cli-prompts.json
+/docs/assets/vsix-prompts.external.json
+/docs/assets/vsix-prompts.internal.json
+/docs/assets/harness-observed-system-prompt.txt

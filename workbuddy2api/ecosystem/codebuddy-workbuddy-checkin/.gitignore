@@ -1,0 +1,46 @@
+# ============ 个人敏感数据（绝不推送） ============
+# 账号 Cookie / 登录态
+data/wb_cookies.json
+# API 密钥（NEW API / CodeBuddy 渠道令牌）
+data/api_keys.json
+# 账号环境与代理配置
+data/account_environments.json
+data/account_sequence.json
+data/proxy_config.json
+data/environment_config.json
+data/environment_snapshots/
+# 登录风险状态与风控数据
+data/login_risk_state.json
+data/banned_accounts.json
+# 使用记录与历史
+data/usage_history.json
+data/checkin_history.json
+data/*.log
+data/*.log.*
+# data 目录下其余一切运行时数据（保留 .gitkeep 结构占位）
+data/*
+!data/.gitkeep
+
+# ============ 运行时产物 ============
+node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ============ 本地环境配置 ============
+.env
+.env.*
+!.env.example
+config.local.json
+
+# ============ 打包备份 ============
+*.tar.gz
+*.zip
+backup*/
+
+# ============ 个人操作文档（不推送） ============
+UPLOAD_GUIDE.md

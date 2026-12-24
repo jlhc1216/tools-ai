@@ -1,0 +1,355 @@
+package runtime
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/caigee-cmd/cli2api/internal/providers"
+	proxyutil "github.com/caigee-cmd/cli2api/internal/proxy"
+)
+
+// fillAccountProxyView publishes the saved override separately from the
+// provider proxy it inherits. The edit form must not display the inherited
+// value as if the account had saved it.
+func fillAccountProxyView(view *AccountView, account Account) {
+	view.ProxyURL = proxyutil.Redact(account.StoredProxyURL)
+	if strings.TrimSpace(account.StoredProxyURL) == "" {
+		view.InheritedProxyURL = proxyutil.Redact(account.ProxyURL)
+	}
+}
+
+// Process start/stop/sync helpers used by control.Accounts. Persistence and
+// enable/import order live in control; these methods only mutate processes and
+// the live pool. They do not own Manager.mu, persist channels, or SQLite writes
+// except the console view reads.
+
+func (m *Manager) StartAccount(ctx context.Context, account Account) error {
+	return m.startAccountWithRecovery(ctx, account)
+}
+
+func (m *Manager) StopAccount(id string) error {
+	return m.stopAccount(id)
+}
+
+func (m *Manager) RemoveAccount(id string) error {
+	m.mu.Lock()
+	delete(m.restarts, id)
+	delete(m.restartBackoff, id)
+	// Watchdog state must not outlive the account: a deleted worker never gets
+	// another probe to clear these, so the maps would grow with every removal.
+	delete(m.healthFailures, id)
+	delete(m.reconcileAt, id)
+	m.mu.Unlock()
+	runtimeDir := filepath.Join(m.config.DataDir, "runtime", id)
+	if err := os.RemoveAll(runtimeDir); err != nil {
+		return fmt.Errorf("remove account runtime: %w", err)
+	}
+	return nil
+}
+
+func (m *Manager) SyncAccount(ctx context.Context, before, after Account) error {
+	// Request sanitization applies per request, so sync it into the pool
+	// without restarting anything.
+	if before.DropSystemPrompt != after.DropSystemPrompt {
+		m.pool.SetDropSystemPrompt(after.ID, after.DropSystemPrompt)
+	}
+	if before.NoCooldown != after.NoCooldown {
+		m.pool.SetNoCooldown(after.ID, after.NoCooldown)
+	}
+	if before.Priority != after.Priority {
+		m.pool.SetWeight(after.ID, after.Priority)
+	}
+	if !sameFloorValue(before.CreditFloor, after.CreditFloor) {
+		m.pool.SetCreditFloor(after.ID, after.CreditFloor)
+	}
+	if !samePercentFloor(before.PercentFloor, after.PercentFloor) {
+		m.pool.SetPercentFloor(after.ID, after.PercentFloor)
+	}
+	if !sameModelRouting(before, after) {
+		m.pool.SetModelRouting(after.ID, after.ModelAliases, after.EnabledModels, after.ModelsRestricted)
+	}
+	if before.Enabled && !after.Enabled {
+		return m.stopAccount(after.ID)
+	}
+	if !before.Enabled && after.Enabled {
+		return m.startAccountWithRecovery(ctx, after)
+	}
+	if before.Enabled && after.Enabled && before.ProxyURL != after.ProxyURL {
+		descriptor, _, resolveErr := providers.Resolve(after.Provider, after.ProviderRegion)
+		if resolveErr == nil && descriptor.Runtime == providers.RuntimeChildProcess {
+			if err := m.stopAccount(after.ID); err != nil {
+				return err
+			}
+			return m.startAccountWithRecovery(ctx, after)
+		}
+	}
+	if before.Enabled && after.Enabled && before.MaxInFlight != after.MaxInFlight {
+		if err := m.stopAccount(after.ID); err != nil {
+			return err
+		}
+		return m.startAccountWithRecovery(ctx, after)
+	}
+	return nil
+}
+
+func (m *Manager) Create(ctx context.Context, input CreateAccount) (Account, error) {
+	account, err := m.store.Create(ctx, input)
+	if err != nil {
+		return Account{}, err
+	}
+	if account.Enabled {
+		if err := m.startAccountWithRecovery(ctx, account); err != nil {
+			return account, err
+		}
+	}
+	return account, nil
+}
+
+// sameFloorValue compares two optional floor overrides; nil means "inherit",
+// so nil and an explicit 0 are different values.
+func sameFloorValue(a, b *float64) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+// samePercentFloor compares two optional percent-floor overrides.
+func samePercentFloor(a, b *float64) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+func sameModelRouting(before, after Account) bool {
+	if before.ModelsRestricted != after.ModelsRestricted || len(before.EnabledModels) != len(after.EnabledModels) || len(before.ModelAliases) != len(after.ModelAliases) {
+		return false
+	}
+	for i := range before.EnabledModels {
+		if before.EnabledModels[i] != after.EnabledModels[i] {
+			return false
+		}
+	}
+	for alias, modelID := range before.ModelAliases {
+		if after.ModelAliases[alias] != modelID {
+			return false
+		}
+	}
+	return true
+}
+
+func (m *Manager) Update(ctx context.Context, id string, input UpdateAccount) error {
+	before, err := m.store.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := m.store.Update(ctx, id, input); err != nil {
+		return err
+	}
+	after, err := m.store.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	return m.SyncAccount(ctx, before, after)
+}
+
+func (m *Manager) Delete(ctx context.Context, id string) error {
+	if err := m.stopAccount(id); err != nil {
+		return err
+	}
+	if err := m.store.Delete(ctx, id); err != nil {
+		return err
+	}
+	return m.RemoveAccount(id)
+}
+
+func (m *Manager) Import(ctx context.Context, input ImportAccount) (Account, error) {
+	account, err := m.store.Create(ctx, CreateAccount{
+		AutoCheckin: input.AutoCheckin, CheckinTime: input.CheckinTime,
+		Name: input.Name, Provider: input.Provider, Region: input.Region, Enabled: false,
+		MaxInFlight: input.MaxInFlight, Priority: input.Priority, CreditFloor: input.CreditFloor, PercentFloor: input.PercentFloor, DropSystemPrompt: input.DropSystemPrompt, NoCooldown: input.NoCooldown,
+		WorkBuddyAutoCheckin: input.WorkBuddyAutoCheckin,
+		WorkBuddyCheckinTime: input.WorkBuddyCheckinTime, ProxyURL: input.ProxyURL,
+	})
+	if err != nil {
+		return Account{}, err
+	}
+	if err := m.store.SaveCredential(ctx, account.ID, "native", input.Credential); err != nil {
+		_ = m.store.Delete(ctx, account.ID)
+		return Account{}, err
+	}
+	if input.Enabled {
+		enabled := true
+		if err := m.store.Update(ctx, account.ID, UpdateAccount{Enabled: &enabled}); err != nil {
+			return Account{}, err
+		}
+		account, err = m.store.Get(ctx, account.ID)
+		if err != nil {
+			return Account{}, err
+		}
+		if err := m.startAccountWithRecovery(ctx, account); err != nil {
+			return account, err
+		}
+	}
+	return m.store.Get(ctx, account.ID)
+}
+
+// RefreshAccount re-probes one account's health, quota, and model catalog.
+// forceQuota bypasses the worker's own quota cache, matching the console's
+// "Refresh credits" button. It refreshes only the requested account, so a
+func (m *Manager) AccountView(ctx context.Context, id string) (AccountView, error) {
+	if m == nil || m.store == nil {
+		return AccountView{}, fmt.Errorf("account manager not ready")
+	}
+	account, err := m.store.Get(ctx, id)
+	if err != nil {
+		return AccountView{}, err
+	}
+	view := AccountView{Account: account, Quota: account.Quota}
+	fillAccountProxyView(&view, account)
+	if item, ok := m.pool.ByID(account.ID); ok {
+		view.Ready = item.Ready == nil || *item.Ready
+		view.Hot = item.Hot != nil && *item.Hot
+		view.InFlight = item.InFlight
+		if !item.InFlightSince.IsZero() {
+			view.InFlightSince = item.InFlightSince.UTC().Format(time.RFC3339)
+		}
+		view.Restarts = item.Restarts
+		view.RuntimeState = item.RuntimeState
+		view.RestartBackoffLevel = item.RestartBackoffLevel
+		if !item.NextRestartAt.IsZero() && time.Now().Before(item.NextRestartAt) {
+			view.NextRestartAt = item.NextRestartAt.UTC().Format(time.RFC3339)
+		}
+		if item.Quota != nil {
+			view.Quota = item.Quota
+		}
+		view.ModelCooldowns = activeModelCooldowns(item.ModelDownUntil)
+		if !item.DownUntil.IsZero() && time.Now().Before(item.DownUntil) {
+			view.DownUntil = item.DownUntil.UTC().Format(time.RFC3339)
+		}
+		if view.LastError == "" {
+			view.LastError = item.LastError
+		}
+		if view.LastErrorKind == "" {
+			view.LastErrorKind = item.LastKind
+		}
+	}
+	m.markOverageWritable(ctx, &view)
+	reconcileExpiredCooldown(&view, time.Now())
+	return view, nil
+}
+
+func (m *Manager) Accounts(ctx context.Context) ([]AccountView, error) {
+	stored, err := m.store.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	views := make([]AccountView, 0, len(stored))
+	for _, account := range stored {
+		view := AccountView{Account: account, Quota: account.Quota}
+		fillAccountProxyView(&view, account)
+		if item, ok := m.pool.ByID(account.ID); ok {
+			view.Ready = item.Ready == nil || *item.Ready
+			view.Hot = item.Hot != nil && *item.Hot
+			view.InFlight = item.InFlight
+			if !item.InFlightSince.IsZero() {
+				view.InFlightSince = item.InFlightSince.UTC().Format(time.RFC3339)
+			}
+			view.Restarts = item.Restarts
+			view.RuntimeState = item.RuntimeState
+			view.RestartBackoffLevel = item.RestartBackoffLevel
+			if !item.NextRestartAt.IsZero() && time.Now().Before(item.NextRestartAt) {
+				view.NextRestartAt = item.NextRestartAt.UTC().Format(time.RFC3339)
+			}
+			if item.Quota != nil {
+				view.Quota = item.Quota
+			}
+			view.ModelCooldowns = activeModelCooldowns(item.ModelDownUntil)
+			if !item.DownUntil.IsZero() && time.Now().Before(item.DownUntil) {
+				view.DownUntil = item.DownUntil.UTC().Format(time.RFC3339)
+			}
+			if view.LastError == "" {
+				view.LastError = item.LastError
+			}
+			if view.LastErrorKind == "" {
+				view.LastErrorKind = item.LastKind
+			}
+		}
+		m.markOverageWritable(ctx, &view)
+		reconcileExpiredCooldown(&view, time.Now())
+		views = append(views, view)
+	}
+	return views, nil
+}
+
+// ClearCooldown resets the live pool cooldown for one account. An empty model
+// clears the account-wide cooldown and every model cooldown. The pool observer
+// persists the change and publishes the account event.
+func (m *Manager) ClearCooldown(_ context.Context, id, model string) error {
+	if m == nil || m.pool == nil {
+		return fmt.Errorf("account manager not ready")
+	}
+	if !m.pool.ClearCooldown(id, model) {
+		return fmt.Errorf("account %s is not running", id)
+	}
+	return nil
+}
+
+// markOverageWritable tells the console whether the Kiro switch can be
+// written. The check reads the stored credential only.
+func (m *Manager) markOverageWritable(ctx context.Context, view *AccountView) {
+	if m == nil || view == nil || view.Provider != "kiro" || m.providers == nil {
+		return
+	}
+	adapter, ok := m.providers.Get(view.Provider)
+	if !ok || adapter.Overage == nil {
+		return
+	}
+	writable := adapter.Overage.CanSetOverage(ctx, view.ID)
+	view.OverageWritable = &writable
+}
+
+// reconcileExpiredCooldown keeps the console projection honest when a
+// persisted "cooling" status outlives its deadline. The status column is only
+// rewritten when pool state changes; a cooldown that simply expires leaves the
+// cached status and its last error behind. The deadline (and any live pool
+// cooldown) is authoritative, so derive the displayed status at read time.
+func reconcileExpiredCooldown(view *AccountView, now time.Time) {
+	if view == nil || view.Status != "cooling" {
+		return
+	}
+	if view.CooldownUntil != nil && now.Before(*view.CooldownUntil) {
+		return
+	}
+	if view.DownUntil != "" {
+		if until, err := time.Parse(time.RFC3339, view.DownUntil); err == nil && now.Before(until) {
+			return
+		}
+	}
+	view.Status = "ready"
+	view.CooldownUntil = nil
+	view.LastError = ""
+	view.LastErrorKind = ""
+}
+
+func activeModelCooldowns(cooldowns map[string]time.Time) map[string]string {
+	if len(cooldowns) == 0 {
+		return nil
+	}
+	now := time.Now()
+	active := make(map[string]string, len(cooldowns))
+	for model, until := range cooldowns {
+		if now.Before(until) {
+			active[model] = until.UTC().Format(time.RFC3339)
+		}
+	}
+	if len(active) == 0 {
+		return nil
+	}
+	return active
+}

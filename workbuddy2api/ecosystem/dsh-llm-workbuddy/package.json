@@ -1,0 +1,88 @@
+{
+  "name": "@axiaohungry/dsh-llm-workbuddy",
+  "version": "1.5.3",
+  "description": "通过 WorkBuddy API Key 或 WorkBuddy 登录令牌为 DeepSeek Harness 接入 WorkBuddy 模型",
+  "author": "Axiaohungry",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "workbuddy",
+    "llm",
+    "provider"
+  ],
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-llm-workbuddy": "cli.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jlhc1216/tools-ai.git"
+  },
+  "homepage": "https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/dsh-llm-workbuddy#readme",
+  "bugs": {
+    "url": "https://github.com/jlhc1216/tools-ai/issues"
+  },
+  "files": [
+    "index.js",
+    "workbuddy-discovery.js",
+    "workbuddy-auth.js",
+    "workbuddy-credits.js",
+    "workbuddy-checkin.js",
+    "workbuddy-web.js",
+    "client.js",
+    "cli.js",
+    "cordis.patch.yml",
+    "docs/反向代理调用WorkBuddy-API开发文档.md",
+    "docs/2026-10-21-codebuddy-channel-analysis.md",
+    "docs/images",
+    "workbuddy-usage.js",
+    "workbuddy-usage-web.js",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check workbuddy-discovery.js && node --check workbuddy-auth.js && node --check workbuddy-credits.js && node --check workbuddy-web.js && node --check client.js && node --check cli.js && node --check workbuddy-checkin.js && node --check workbuddy-usage.js && node --check workbuddy-usage-web.js && node --test test.js checkin.test.js usage.test.js && node cli.js --self-test"
+  },
+  "dsh": {
+    "engines": {
+      "dsh": "*"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ],
+      "platform": "web"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^0.87.1",
+    "pnpm": "11.19.0",
+    "yaml": "2.9.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-credentials": "*",
+    "@deepseek-ai/dsh-launch-environment": "*",
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-llm-pi-ai": "*",
+    "@deepseek-ai/dsh-settings": "*",
+    "react": "^18.2.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,44 @@
+services:
+  qoder-api-proxy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: "${CLI2API_IMAGE:-ghcr.io/caigee-cmd/cli2api:latest}"
+    container_name: qoder-api-proxy
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3010"
+      QODER_DATA_DIR: "/data"
+      QODER_RUNTIME_DIR: "/run/cli2api"
+      QODER_SSE_DIAGNOSTIC_MODELS: "${QODER_SSE_DIAGNOSTIC_MODELS:-}"
+      QODER_WORKER_BASE_PORT: "${QODER_WORKER_BASE_PORT:-32100}"
+      QODER_PROXY_URL: "${QODER_PROXY_URL:-}"
+      UPDATE_SOCKET_PATH: "/run/cli2api-updater/updater.sock"
+      UPDATE_AGENT_URL: "${UPDATE_AGENT_URL:-}"
+      UPDATE_AGENT_TOKEN: "${UPDATE_AGENT_TOKEN:-}"
+      UPDATE_GITHUB_TOKEN: "${UPDATE_GITHUB_TOKEN:-}"
+      # Request-log retention: default 7 days / 20k rows. Raise both when the
+      # usage/cost panel needs a longer history (~0.7 KB/row; ~150 MB at 90d @ 1.5k rows/day).
+      CLI2API_LOG_RETENTION_DAYS: "${CLI2API_LOG_RETENTION_DAYS:-7}"
+      CLI2API_LOG_MAX_ROWS: "${CLI2API_LOG_MAX_ROWS:-20000}"
+      # Totals (tokens, credits, latency, model, account, key) outlive the
+      # per-request detail by default: the aggregates are ~200 bytes a row and
+      # cannot be reconstructed once deleted.
+      CLI2API_LOG_TOTALS_RETENTION_DAYS: "${CLI2API_LOG_TOTALS_RETENTION_DAYS:-730}"
+    volumes:
+      - qoder-data:/data
+      - "${CLI2API_UPDATER_SOCKET_DIR:-/tmp/cli2api-updater}:/run/cli2api-updater:ro"
+    tmpfs:
+      - /run/cli2api:mode=0700
+    ports:
+      - "127.0.0.1:3010:3010"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3010/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  qoder-data:
