@@ -1,6 +1,6 @@
 # WorkBuddy2API
 
-当前版本 **0.6.4 / schema v8**。修复设置 `ADMIN_TOKEN` 后局域网访问仍被 Host 校验拦截的问题，Compose 自动透传 Token，兼容 IPv6 回环访问。升级与验证见 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
+当前版本 **0.6.5 / schema v9**。修复 `credits_expire_at` 存库为 TEXT 导致重启后 `/admin/overview`、`/admin/accounts`、`/admin/models` 全部 500 的问题（v9 迁移改为 REAL + 入口归一），Admin Token 改为常量时间比较，账号限流抖动只向上加。升级与验证见 [0.6.5 发布说明](docs/发布说明-0.6.5.md)；此前版本见 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
 
 > 单用户专属的 WorkBuddy API 网关：把腾讯 WorkBuddy / CodeBuddy 额度封装为标准 **OpenAI Chat + Responses + Anthropic Messages 三协议 API**，附带 **SQLite 记录** 与 **Vue3 管理 WebUI**。
 

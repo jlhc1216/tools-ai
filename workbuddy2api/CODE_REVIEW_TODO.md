@@ -1,6 +1,10 @@
 # Workbuddy2API 代码审查修复清单
 
-> **状态（2026-10-09）：#1–#51 已完成，当前 0.6.4 / schema v8，574 项测试。局域网访问修复见 `docs/发布说明-0.6.4.md`；目录修复见 `docs/模型目录修复-0.6.3.md`。实测免费优先及未知成本探索预算仍待决策，未计为已实现。**
+> **状态（2026-12-24）：#1–#52 已完成，当前 0.6.5 / schema v9，584 项测试。v9 修复 `credits_expire_at` TEXT→REAL 与重启后管理端 500 见 `docs/发布说明-0.6.5.md`；局域网访问修复见 `docs/发布说明-0.6.4.md`；目录修复见 `docs/模型目录修复-0.6.3.md`。实测免费优先及未知成本探索预算仍待决策，未计为已实现。**
+
+### 52. ✅ 重启后管理端 500：credits_expire_at 存成 TEXT（上游 #2 / #3）
+
+`accounts.credits_expire_at` 由 TEXT 改为 REAL（schema v9 重建表迁移，脏值转 NULL，兼容 v1 极老库）；`AccountPool._coerce_ts()` 在 `set_credits` / `_days_to_expiry` / `all_accounts` 三入口归一化。另将 Admin Token 比较改为 `hmac.compare_digest`，账号限流抖动改为只向上加。回归见 `tests/test_v9_expire_ts.py`。
 
 ### 51. ✅ 设置 ADMIN_TOKEN 后仍无法通过 Docker bridge 从局域网访问
 

@@ -264,7 +264,8 @@ class TestDatabaseReadIsolation(unittest.TestCase):
         self.db._conn.execute('PRAGMA user_version=7'); self.db._conn.commit()
         other = Database(str(self.db.path))
         try:
-            self.assertEqual(other._user_version(), 8)
+            from workbuddy_one.db import SCHEMA_VERSION
+            self.assertEqual(other._user_version(), SCHEMA_VERSION)
             self.assertEqual(other.migrated_from, 7)
             saved = other.usage_recent(1)[0]['input_content']
             self.assertEqual(hashlib.sha256(saved.encode()).digest(), hashlib.sha256(content.encode()).digest())

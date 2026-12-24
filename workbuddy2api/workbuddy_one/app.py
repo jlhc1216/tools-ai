@@ -20,6 +20,7 @@ from .routes import accounts, apps, inference, models_admin, overview, settings,
 from .scheduler import Scheduler
 from . import __version__
 
+import hmac
 import logging
 import re
 import time
@@ -163,7 +164,11 @@ def create_app() -> FastAPI:
             if config.admin_token:
                 auth = request.headers.get("Authorization", "")
                 token = auth[7:].strip() if auth.startswith("Bearer ") else ""
-                if token != config.admin_token and request.headers.get("X-Admin-Token") != config.admin_token:
+                # 常量时间比较，避免逐字节比较泄露 token 前缀
+                expected = config.admin_token.encode("utf-8")
+                header_token = request.headers.get("X-Admin-Token") or ""
+                if not (hmac.compare_digest(token.encode("utf-8"), expected)
+                        or hmac.compare_digest(header_token.encode("utf-8"), expected)):
                     return JSONResponse(status_code=403, content={"error": {"message": "需要有效的 Admin Token"}})
 
         # OPTIONS 预检：仅放行允许的跨域来源

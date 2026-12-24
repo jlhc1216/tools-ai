@@ -1,6 +1,6 @@
 # WorkBuddy2API
 
-Current version: **0.6.4 / schema v8**. Fixes LAN access being rejected by Host validation even with `ADMIN_TOKEN` configured. Compose now forwards the token, and IPv6 loopback access works. See [0.6.4 release notes](docs/发布说明-0.6.4.md) and the earlier [catalog fix notes](docs/模型目录修复-0.6.3.md).
+Current version: **0.6.5 / schema v9**. Fixes `/admin/overview`, `/admin/accounts` and `/admin/models` returning 500 after a restart because `credits_expire_at` was stored as TEXT (v9 migration changes it to REAL plus defensive coercion at entry points), switches Admin Token checks to constant-time comparison, and makes account rate-limit jitter upward-only. See [0.6.5 release notes](docs/发布说明-0.6.5.md) and the earlier [0.6.4 release notes](docs/发布说明-0.6.4.md).
 
 Version 0.6.0 adds Responses `incomplete` terminal states, cache/reasoning token details, preserved image history and tool screenshots, bounded check-in processing retries, and a manual version check under Settings. See [the reference update audit](docs/参考项目更新评估-2026-10-02.md) for pinned upstream evidence and adoption decisions.
 

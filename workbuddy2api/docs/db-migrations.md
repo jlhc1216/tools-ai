@@ -19,8 +19,10 @@
 | v5 | `accounts` 补 `checkin_today` / `checkin_active` / `checkin_synced_at`（签到状态改用**上游真值**，`last_checkin_date` 语义收窄为"本网关最后一次成功签到日期"） |
 | v6 | `accounts` 补 `auto_disabled_reason`（**系统**自动禁用位，与人工 `enabled` / `disabled_reason` 分离）；新建 `model_blocks` 表（(账号,模型) 负缓存，11102 指数 TTL 持久化，重启不重新探测） |
 | v7 | 新建 `model_costs` 表（(账号,模型) 成本台账，每 1k token 积分消耗，EMA 平滑 + 6h TTL，供成本分层选号） |
+| v8 | 用量统计覆盖索引（`usage_logs`），避免统计反复扫描含大图的历史记录页 |
+| v9 | 重建 `accounts` 表，`credits_expire_at` 由 TEXT 改为 REAL（原 TEXT 亲和性会把 float 存成字符串，重启后 `_days_to_expiry` 做 `str - float` 抛 TypeError，管理端三端点全 500）；脏值转 NULL，兼容极老库 |
 
-> 当前 `SCHEMA_VERSION = 7`。v6 / v7 属于 2026-09-21 的「账号池治理批次」，
+> 当前 `SCHEMA_VERSION = 9`。v6 / v7 属于 2026-09-21 的「账号池治理批次」，
 > 背景与不变量见 `docs/吸收评估-sliverkiss-2026-09-21.md` 与 `AGENTS.md` 第 6 节。
 
 ### 新增表的删除级联（v6 / v7 起的约定）

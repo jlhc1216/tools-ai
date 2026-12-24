@@ -3,7 +3,7 @@
 > 本文件面向 AI 编码代理，读完即可安全地修改本项目。
 > **当前待修复问题清单：[CODE_REVIEW_TODO.md](./CODE_REVIEW_TODO.md)**（P0–P3 分级，含位置、修复方案、验收标准——优先按它干活）。
 > 人类向文档：`README.md` / `README_EN.md`。
-> 当前 0.6.4 / schema v8，574 项测试。ADMIN_TOKEN 局域网访问与 Compose 透传修复见 `docs/发布说明-0.6.4.md`。模型目录严格同区域获取，并合并插件目录与 `/v3/config` 客户端 CLI 白名单，见 `docs/模型目录修复-0.6.3.md`。此前发布行为与验收见 `docs/发布说明-0.6.2.md`。推理与管理并发、低价选号规则见 `docs/并发响应与低价路由修复-2026-10-02.md`；下方旧轮次记录中的成本分层及尚未合并客户端目录的描述是历史行为。实测免费优先属于待决策策略。
+> 当前 0.6.5 / schema v9，584 项测试；0.6.5 修复见 `docs/发布说明-0.6.5.md`。ADMIN_TOKEN 局域网访问与 Compose 透传修复见 `docs/发布说明-0.6.4.md`。模型目录严格同区域获取，并合并插件目录与 `/v3/config` 客户端 CLI 白名单，见 `docs/模型目录修复-0.6.3.md`。此前发布行为与验收见 `docs/发布说明-0.6.2.md`。推理与管理并发、低价选号规则见 `docs/并发响应与低价路由修复-2026-10-02.md`；下方旧轮次记录中的成本分层及尚未合并客户端目录的描述是历史行为。实测免费优先属于待决策策略。
 
 ---
 
@@ -42,7 +42,7 @@ _log_usage()  # 完整输入/输出/思考链入库（刻意全量保留，见 �
 |---|---|
 | 后端 | Python 3.11+，FastAPI + uvicorn，httpx（全部 `trust_env=False` 绕代理），标准库 sqlite3 |
 | 前端 | Vue 3 + TypeScript + Vite，Ant Design Vue，ECharts（按需引入），hash 路由 |
-| 数据 | 单个 SQLite（WAL，写连接由锁串行化、读连接使用独立快照），schema v8 用 `PRAGMA user_version` 版本化迁移 |
+| 数据 | 单个 SQLite（WAL，写连接由锁串行化、读连接使用独立快照），schema v9 用 `PRAGMA user_version` 版本化迁移 |
 | 部署 | Docker（python:3.11-slim）+ compose；uv 按 `uv.lock` 安装运行依赖；宿主机 `data/`、`auths/` 挂载卷持久化 |
 
 ---
@@ -333,7 +333,7 @@ docker-compose up -d --build --force-recreate
 
 ## 11. 当前状态速览（2026-09 快照）
 
-- 版本 **0.6.4**（唯一真源 = `workbuddy_one/__init__.py`，别在别处写死）；574 个测试；当前 8787 由 Docker 部署（见第 9 节的 `docker-compose` 用法）。
+- 版本 **0.6.5**（唯一真源 = `workbuddy_one/__init__.py`，别在别处写死）；584 个测试；当前 8787 由 Docker 部署（见第 9 节的 `docker-compose` 用法）。
 - **2026-10-02 增量吸收**：12 个参考仓库核验为 7 个更新/4 个未变/1 个不可访问，见 `docs/参考项目更新评估-2026-10-02.md` 与同目录 JSON 证据。新增 Responses incomplete 终态、缓存/思考 token 透传、积分保留、多轮图片/工具截图、签到处理中 2/5/10 秒重试、设置页手动版本核验；schema 仍 v7，无新增运行时依赖。
   - `adapters/usage.py` 是协议用量归一化入口：不能再将 cached_tokens/reasoning_tokens 固定写 0，也不能在 conv_usage 中丢掉 credit。
   - Responses 必须有 finish_reason 才发正常终态；length/content_filter 属 incomplete，账号池按成功服务处理；已完成请求的终态 yield 在取消补记 try 之外，防客户端读到终态后关流被重复记为 aborted。

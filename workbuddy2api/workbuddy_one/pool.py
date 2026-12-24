@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import math
 import random
 import threading
 import time
@@ -232,7 +233,7 @@ class AccountPool:
                             if now - o["ts"] <= COST_TTL},
             "credits_remaining": a.credits_remaining,
             "credits_total": a.credits_total,
-            "credits_expire_at": a.credits_expire_at,
+            "credits_expire_at": self._coerce_ts(a.credits_expire_at),
             "credit_packages": a.credit_packages,
             "priority": a.priority,
             "weight": round(self._weight(a, now), 3),
@@ -294,13 +295,39 @@ class AccountPool:
                     a.auto_disabled_reason = ""
                     return
 
+    @staticmethod
+    def _coerce_ts(value) -> float | None:
+        """把时间戳统一归一为 float 秒或 None。
+
+        旧库 accounts.credits_expire_at 曾是 TEXT 列，SQLite 会把写入的浮点存成
+        字符串（'1798732799.0'），重启从库恢复到内存后直接相减会抛 TypeError
+        （/admin/overview|accounts|models 全 500）。set_credits 与
+        _days_to_expiry 双入口兜底，即便读到未迁移的旧库也不会崩。
+        脏值（NULL / 空白 / 非数值 / NaN / inf）视为「无到期时间」。
+        """
+        if value is None or isinstance(value, bool):
+            return None
+        if isinstance(value, (int, float)):
+            v = float(value)
+            return v if math.isfinite(v) else None
+        if isinstance(value, str):
+            text = value.strip()
+            if not text:
+                return None
+            try:
+                v = float(text)
+            except ValueError:
+                return None
+            return v if math.isfinite(v) else None
+        return None
+
     def set_credits(self, uid: str, remain, total, expire_at=None, packages: list[dict] | None = None):
         with self._lock:
             for a in self.accounts:
                 if a.uid == uid:
                     a.credits_remaining = remain
                     a.credits_total = total
-                    a.credits_expire_at = expire_at
+                    a.credits_expire_at = self._coerce_ts(expire_at)
                     if packages is not None:
                         a.credit_packages = packages
                     return
@@ -681,9 +708,10 @@ class AccountPool:
 
     @staticmethod
     def _days_to_expiry(acc: Account, now: float) -> float:
-        if not acc.credits_expire_at:
+        exp = AccountPool._coerce_ts(acc.credits_expire_at)
+        if exp is None:
             return float("inf")
-        return (acc.credits_expire_at - now) / 86400.0
+        return (exp - now) / 86400.0
 
     @staticmethod
     def _weight(acc: Account, now: float, apply_idle: bool = True) -> float:

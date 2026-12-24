@@ -9,6 +9,7 @@ import datetime as _dt
 from contextlib import contextmanager
 import json
 import logging
+import math
 import sqlite3
 import threading
 import time
@@ -18,7 +19,7 @@ logger = logging.getLogger("workbuddy_one.db")
 
 # 当前数据库 schema 版本（用 SQLite PRAGMA user_version 持久化）。
 # 每次对表结构做不兼容/增量修改时 +1，并在 _migrate 里追加对应迁移步骤。
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 # 使用记录页「模型」筛选下拉的分组阈值：这么久之内用过的算「最近」，其余算「更早」。
 # 只影响下拉的展示分组，不影响筛选结果（两组并集 = 全部用过的模型）。
@@ -35,6 +36,28 @@ def _local_midnight_ts() -> int:
     """
     n = _dt.datetime.now()
     return int(n.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+
+def _normalize_expire_ts(value):
+    """把账号额度到期时间戳归一成 float 秒或 None（v9 重建 accounts 时使用）。
+
+    NULL / 空串 / 空白 / 非数值 / NaN / inf 一律视为「无到期时间」。
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        v = float(value)
+        return v if math.isfinite(v) else None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            v = float(text)
+        except ValueError:
+            return None
+        return v if math.isfinite(v) else None
+    return None
 
 
 class Database:
@@ -116,7 +139,7 @@ class Database:
                     priority INTEGER DEFAULT 0,
                     credits_remaining REAL,
                     credits_total REAL,
-                    credits_expire_at TEXT,
+                    credits_expire_at REAL,
                     last_used_at REAL,
                     last_checkin_date TEXT,    -- 最近一次签到日期 YYYY-MM-DD
                     failure_count INTEGER DEFAULT 0,
@@ -174,7 +197,7 @@ class Database:
             ("auth_json", "TEXT"), ("enabled", "INTEGER DEFAULT 1"),
             ("disabled_reason", "TEXT DEFAULT ''"),
             ("priority", "INTEGER DEFAULT 0"), ("credits_remaining", "REAL"),
-            ("credits_total", "REAL"), ("credits_expire_at", "TEXT"),
+            ("credits_total", "REAL"), ("credits_expire_at", "REAL"),
             ("last_used_at", "REAL"), ("last_checkin_date", "TEXT"),
             # 上游签到状态（唯一权威口径）。NULL = 尚未同步过，界面回落本地记账。
             ("checkin_today", "INTEGER"), ("checkin_active", "INTEGER"),
@@ -296,6 +319,76 @@ class Database:
         不截断或重写任何输入、输出、思考链。
         """
 
+    def _migration_v9(self):
+        """v9：accounts.credits_expire_at 由 TEXT 改为 REAL。
+
+        旧库该列是 TEXT，SQLite 的类型亲和性会把写入的浮点时间戳存成字符串
+        （例如 '1798732799.0'）。运行时 scheduler 直接赋 float 一切正常，但进程
+        重启后 app.py 从库恢复进内存的是 str，`_days_to_expiry` 做 `str - float`
+        抛 TypeError，导致 /admin/overview|accounts|models 全 500。
+
+        SQLite 不支持修改列类型，只能重建表。accounts 每行一条账号记录，体量很小：
+        - 用「新表列 ∩ 旧表实际存在的列」复制数据，缺失列靠默认值补齐，
+          兼容只有 uid/nickname 的 v1 极老库；
+        - 脏值（NULL / 空白 / 非数值 / NaN / inf）转 NULL；
+        - 已是 REAL 的库直接返回（幂等）。
+        """
+        info = self._conn.execute("PRAGMA table_info(accounts)").fetchall()
+        if not info:
+            return
+        types = {r[1]: (r[2] or "").strip().upper() for r in info}
+        if types.get("credits_expire_at") == "REAL":
+            return
+        new_defs = [
+            ("id", "INTEGER PRIMARY KEY AUTOINCREMENT"),
+            ("uid", "TEXT UNIQUE"),
+            ("nickname", "TEXT"),
+            ("enterprise_id", "TEXT"),
+            ("domain", "TEXT"),
+            ("auth_json", "TEXT"),
+            ("enabled", "INTEGER DEFAULT 1"),
+            ("disabled_reason", "TEXT DEFAULT ''"),
+            ("priority", "INTEGER DEFAULT 0"),
+            ("credits_remaining", "REAL"),
+            ("credits_total", "REAL"),
+            ("credits_expire_at", "REAL"),
+            ("last_used_at", "REAL"),
+            ("last_checkin_date", "TEXT"),
+            ("checkin_today", "INTEGER"),
+            ("checkin_active", "INTEGER"),
+            ("checkin_synced_at", "REAL"),
+            ("auto_disabled_reason", "TEXT DEFAULT ''"),
+            ("failure_count", "INTEGER DEFAULT 0"),
+            ("cooldown_until", "REAL DEFAULT 0"),
+            ("created_at", "REAL"),
+            ("updated_at", "REAL"),
+        ]
+        old_cols = [r[1] for r in info]
+        common = [name for name, _ in new_defs if name in old_cols]
+        self._conn.execute("DROP TABLE IF EXISTS accounts_v9_new")
+        self._conn.execute(
+            "CREATE TABLE accounts_v9_new ("
+            + ", ".join(f'"{name}" {ddl}' for name, ddl in new_defs)
+            + ")"
+        )
+        if common:
+            quoted = ", ".join(f'"{c}"' for c in common)
+            rows = self._conn.execute(f"SELECT {quoted} FROM accounts").fetchall()
+            if "credits_expire_at" in common:
+                idx = common.index("credits_expire_at")
+                rows = [
+                    tuple(_normalize_expire_ts(v) if i == idx else v
+                          for i, v in enumerate(row))
+                    for row in rows
+                ]
+            if rows:
+                marks = ", ".join("?" * len(common))
+                self._conn.executemany(
+                    f"INSERT INTO accounts_v9_new ({quoted}) VALUES ({marks})", rows
+                )
+        self._conn.execute("DROP TABLE accounts")
+        self._conn.execute("ALTER TABLE accounts_v9_new RENAME TO accounts")
+
     # 迁移注册表：每个条目 = (目标版本号, 迁移函数)。按版本号升序。
     # 后续新增结构 → 在此追加新条目，并在 SCHEMA_VERSION 处 +1。
     _MIGRATIONS = [
@@ -307,6 +400,7 @@ class Database:
         (6, _migration_v6),
         (7, _migration_v7),
         (8, _migration_v8),
+        (9, _migration_v9),
     ]
 
     def _user_version(self) -> int:
