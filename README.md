@@ -1,18 +1,10 @@
-<p align="center"><img src="assets/hero.gif" alt="实用工具 AI 服务" width="100%"></p>
-
-<div align="center">
-
-### [✦ 进入动态门户](https://jlhc1216.github.io/tools-ai/)
-
-**动画背景 · 滚动入场 · 悬浮联动 · 搜索筛选 · 版本弹窗 · 深浅主题**
-
-</div>
+<p align="center"><img src="assets/hero-ultra.gif" alt="实用工具 AI 服务 · 动态主视觉" width="100%"></p>
 
 <h1 align="center">实用工具（AI 服务）</h1>
 <p align="center"><strong>把安装包、源码、版本与校验值，整理成真正可检索的工具档案馆。</strong></p>
 
 <p align="center">
-[✨ 动态门户](https://jlhc1216.github.io/tools-ai/) · [🚀 下载中心](下载链接.md) · [🧩 应用目录](apps/README.md) · [📚 使用指南](guides/README.md) · [🕘 历史版本](历史版本.md) · [🛡️ 项目说明](meta/项目说明.md)
+[🚀 下载中心](下载链接.md) · [🧩 应用目录](apps/README.md) · [📚 使用指南](guides/README.md) · [🕘 历史版本](历史版本.md) · [🛡️ 项目说明](meta/项目说明.md)
 </p>
 
 > [!TIP]
@@ -28,6 +20,10 @@
 | [🕘 版本档案馆](./历史版本.md) | Operit 全版本与 WorkBuddy2API 版本演进 | 找旧版、做版本对照 |
 | [🛡️ 项目说明](./meta/项目说明.md) | 归档边界、来源、许可与更新规则 | 关心安全与版权 |
 
+
+## 动态应用矩阵
+
+<p align="center"><img src="assets/matrix.gif" alt="WorkBuddy2API、Operit 与 NapCatQQ 动态应用矩阵" width="100%"></p>
 
 ## 旗舰项目
 
