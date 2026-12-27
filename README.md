@@ -6,7 +6,7 @@
 
 **全部文件都在本仓库的 Releases 页：[v1.0.0](https://github.com/jlhc1216/tools-ai/releases/tag/v1.0.0)**（共 15 个，含安装包、源码与校验文件）。
 
-之后新增的 DSH Go 单独发布在 [dsh-go-v2.1.0](https://github.com/jlhc1216/tools-ai/releases/tag/dsh-go-v2.1.0)（2 个文件）。
+DSH Go 的 40 个版本（1.0.0 ～ 2.3.3）各自发布在独立 Release，当前最新为 [dsh-go-v2.3.3](https://github.com/jlhc1216/tools-ai/releases/tag/dsh-go-v2.3.3)，全部版本见 [dsh-go-历史版本.md](./dsh-go-历史版本.md)。
 
 iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/releases/tag/idroid-v0.12.0)（2 个文件：APK 与 SHA256）。
 
@@ -19,7 +19,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 | 文件 | 大小 | 下载 |
 | --- | --- | --- |
 | [Workbuddy2API-0.6.6-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.6/Workbuddy2API-0.6.6-source.zip)（WorkBuddy2API 0.6.6 源码包，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览）<br>历史版本：[WorkBuddy2API 历史版本（3 个）](./workbuddy2api-历史版本.md) | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.6/Workbuddy2API-0.6.6-source.zip) |
-| [dsh-go-2.1.0-arm64.apk](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.1.0/dsh-go-2.1.0-arm64.apk)（DSH Go · DeepSeek Harness 安卓客户端） | 275 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.1.0/dsh-go-2.1.0-arm64.apk) |
+| [dsh-go-2.3.3-arm64.apk](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk)（DSH Go · DeepSeek Harness 安卓客户端）<br>[历史版本](./dsh-go-历史版本.md) | 279.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk) |
 | [iDroid-v0.12.0.apk](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk)（iDroid · 安卓上原生运行 iOS，无需 root/刷机） | 36.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk) |
 | [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
 | [Operit-1.12.2.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（安卓 AI Agent 与 AI 聊天）<br>[历史版本（35 个）](./历史版本.md) | 386 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk) |
@@ -41,7 +41,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 
 | 名称 | 版本 | 平台 | 文件 | 说明 |
 | --- | --- | --- | --- | --- |
-| DSH Go | 2.1.0 | Android 8.0+（arm64） | [`dsh-go-2.1.0-arm64.apk`](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.1.0/dsh-go-2.1.0-arm64.apk)（275 MB） | DeepSeek Harness 的安卓客户端，本机运行 Agent，开源 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go) |
+| DSH Go | 2.3.3 | Android 8.0+（arm64） | [`dsh-go-2.3.3-arm64.apk`](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk)（279.4 MB）<br>[历史版本](./dsh-go-历史版本.md) | DeepSeek Harness 的安卓客户端，本机运行 Agent，开源 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)；共归档 40 个版本 |
 | iDroid | 0.12.0 | Android 11+（arm64、支持 LSE、GPU 受支持） | [`iDroid-v0.12.0.apk`](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk)（36.4 MB） | 在安卓上以普通 App 原生运行 iOS（也支持 iPadOS/macOS/watchOS/tvOS），无需 root、无需刷机；开源 [tiann/iDroid](https://github.com/tiann/iDroid)。需 6 GB+ 内存（推荐 8 GB）与约 50 GB 空闲存储，首次运行从苹果服务器下载固件（约 11 GB）；CPU/GPU 不达标的机型过不了引导检测 |
 | WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk)；配套的 API 网关见 [WorkBuddy2API](#workbuddy2api)<br>历史版本：[WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md) |
 | Operit | 1.12.2 | Android 8.0+ | [`Operit-1.12.2.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（386 MB） | 安卓端 AI Agent / AI 聊天，带终端、插件与权限体系，开源 [AAswordman/Operit](https://github.com/AAswordman/Operit) |
@@ -101,6 +101,7 @@ uv sync && uv run workbuddy2api     # 默认 http://127.0.0.1:8787
 
 - [`下载链接.md`](./下载链接.md) — 全部文件直链合集（点开即下载）
 - [历史版本.md](./历史版本.md) — Operit 全部 35 个历史版本（均已归档在本仓库 Releases）
+- [dsh-go-历史版本.md](./dsh-go-历史版本.md) — DSH Go 全部 40 个历史版本（1.0.0 ～ 2.3.3，均已归档在本仓库 Releases）
 - [workbuddy2api-历史版本.md](./workbuddy2api-历史版本.md) — WorkBuddy2API 全部 3 个版本（0.6.4 / 0.6.5 / 0.6.6 源码包）
 
 - [`docs/napcat-ubuntu-安装指引.md`](./docs/napcat-ubuntu-安装指引.md) — NapCatQQ Ubuntu 24.04 安装说明（原站指引存档）
@@ -143,6 +144,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2026-12-27：归档 DSH Go 全部 40 个版本（1.0.0 ～ 2.3.3，约 8.8 GB）到本仓库 Releases，并新增 [dsh-go-历史版本.md](./dsh-go-历史版本.md)；DSH Go 的下载条目下加“历史版本”入口。
 - 2026-12-25：新增 [WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md) 页面（0.6.4 / 0.6.5 / 0.6.6 源码包），并在 WorkBuddy 条目的 WorkBuddy2API 蓝字下方加上入口。
 - 2026-12-24：新增 iDroid 0.12.0（安卓原生运行 iOS 的 APK，36.4 MB，需 arm64+LSE、Android 11+、GPU 受支持、6~8 GB 内存、约 50 GB 存储），发布在 [Releases idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/releases/tag/idroid-v0.12.0)。
 - 2026-12-24：WorkBuddy2API 升级到 0.6.6：响应速度优化（SQLite WAL 下 `synchronous=NORMAL` 写入不再每次 fsync、上游 HTTP 连接保活 5s→60s、Chat 流式每块只解析一次 JSON），无接口/schema 变更；源码包见 [Releases workbuddy2api-v0.6.6](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.6)。
