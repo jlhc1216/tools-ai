@@ -1,6 +1,6 @@
 # WorkBuddy2API
 
-当前版本 **0.6.7 / schema v9**。连接稳定性与官方客户端指纹对齐（不改接口与 schema）：连接层快速失败先在原账号换新连接重试一次、仍失败自动换健康账号且不立刻冷却原账号；共享 HTTP 客户端在 WebUI 改 PROXY 后自动重建；聊天出站补齐官方 CLI 的 OpenAI Node SDK 指纹头、`X-Agent-Purpose/Runtime`、按会话稳定复用的 `X-Conversation-ID` 以及按账号类型的 `X-Private-Data`。见 [0.6.7 发布说明](docs/发布说明-0.6.7.md)；0.6.6 性能优化（SQLite `synchronous=NORMAL`、连接保活 60s、Chat SSE 单次解析）见 [0.6.6 发布说明](docs/发布说明-0.6.6.md)；0.6.5 修复见 [0.6.5 发布说明](docs/发布说明-0.6.5.md)；此前版本见 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
+当前版本 **0.6.8 / schema v9**。签到状态修复（不改接口与 schema）：以 CST 自然日为准，用上游 `checkin_dates` 复核 `today_checked_in`，签到写入后必须二次查询确认才落账；手动签到改为强制重查并真正发起一次幂等签到；未确认的账号显示「待上游确认」并自动重试，绝不再把昨天残留或未落账的签到误报成「今日已签到」。见 [0.6.8 发布说明](docs/发布说明-0.6.8.md)；0.6.7 连接稳定与指纹对齐见 [0.6.7 发布说明](docs/发布说明-0.6.7.md)；0.6.6 性能优化见 [0.6.6 发布说明](docs/发布说明-0.6.6.md)；0.6.5 修复见 [0.6.5 发布说明](docs/发布说明-0.6.5.md)；此前版本见 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
 
 > 单用户专属的 WorkBuddy API 网关：把腾讯 WorkBuddy / CodeBuddy 额度封装为标准 **OpenAI Chat + Responses + Anthropic Messages 三协议 API**，附带 **SQLite 记录** 与 **Vue3 管理 WebUI**。
 

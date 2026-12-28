@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -326,11 +327,24 @@ async def fetch_checkin_status(mgr) -> dict:
     if not isinstance(d, dict):
         raise RuntimeError("签到状态查询失败：响应缺少 data")
     dates = d.get("checkin_dates")
+    raw_dates = [str(x) for x in dates] if isinstance(dates, list) else []
+    active = bool(d.get("active"))
+    upstream_today = bool(d.get("today_checked_in"))
+    # 以 `checkin_dates`（CST 自然日）复核布尔标记：上游在日界切换前后可能短暂
+    # 仍下发昨天的 today_checked_in=true，只看布尔会把"今天没签"误判成"已签到"，
+    # 随后跳过当天签到。日期列表里没有今天时，以日期为准；列表为空才回落布尔。
+    normalized_dates = _normalize_checkin_dates(raw_dates, growth_today())
+    if not active:
+        today_checked = False
+    elif normalized_dates:
+        today_checked = growth_today() in normalized_dates
+    else:
+        today_checked = upstream_today
     return {
-        "active": bool(d.get("active")),
-        "today_checked_in": bool(d.get("today_checked_in")),
+        "active": active,
+        "today_checked_in": today_checked,
         "streak_days": int(_num(d.get("streak_days"))),
-        "checkin_dates": [str(x) for x in dates] if isinstance(dates, list) else [],
+        "checkin_dates": raw_dates,
         "total_credits": _num(d.get("total_credits")),
     }
 
@@ -479,6 +493,31 @@ def growth_today(now: datetime | None = None) -> str:
     if n.tzinfo is None:
         n = n.replace(tzinfo=_CST)
     return n.astimezone(_CST).strftime("%Y-%m-%d")
+
+
+def checkin_today(now: datetime | None = None) -> str:
+    """签到日界：上游按 CST 自然日结算，不随部署机器时区变化。"""
+    return growth_today(now)
+
+
+def _normalize_checkin_dates(dates, today: str) -> set[str]:
+    """把上游 `checkin_dates` 归一到 YYYY-MM-DD 集合。
+
+    上游实测返回完整日期，但兼容 `MM-DD`（按 `today` 的年份补齐）和带时间的
+    字符串，避免格式抖动时误判成"今天未签"。
+    """
+    out: set[str] = set()
+    year = today[:4]
+    for raw in dates or []:
+        s = str(raw).strip()
+        m = re.match(r"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", s)
+        if m:
+            out.add(f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}")
+            continue
+        m = re.match(r"^(\d{1,2})[-/.月](\d{1,2})", s)
+        if m:
+            out.add(f"{year}-{int(m.group(1)):02d}-{int(m.group(2)):02d}")
+    return out
 
 
 def makeup_allowed(now: datetime | None = None) -> bool:

@@ -311,6 +311,10 @@ export interface CheckinResult {
   already?: boolean
   /** 本期签到活动未开启（跳过，非失败，也不该重试） */
   inactive?: boolean
+  /** 已发起签到但上游状态尚未复核确认（不算成功，稍后自动重试） */
+  pending?: boolean
+  /** 已由上游签到状态接口二次确认 */
+  confirmed?: boolean
   message?: string
 }
 

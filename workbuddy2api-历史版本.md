@@ -1,16 +1,18 @@
 # WorkBuddy2API 历史版本
 
-WorkBuddy2API 的源码包全部归档在本仓库 Releases 里，点开即从本仓库直接下载。当前最新版为 **0.6.7**（源码也在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览）。
+WorkBuddy2API 的源码包全部归档在本仓库 Releases 里，点开即从本仓库直接下载。当前最新版为 **0.6.8**（源码也在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览）。
 
 | 版本 | 大小 | schema | 源码包 | SHA256 |
 | --- | --- | --- | --- | --- |
-| 0.6.7（最新） | 1.3 MB | v9 | [Workbuddy2API-0.6.7-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.7/Workbuddy2API-0.6.7-source.zip) | `6f33365dd0187012690cbe6b620aff6a73f89c8455c387f038cd301446f4fa14` |
+| 0.6.8（最新） | 1.3 MB | v9 | [Workbuddy2API-0.6.8-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.8/Workbuddy2API-0.6.8-source.zip) | `88647b942f82f6e8140be5449ea3fec5c148ba89c33d87da25cd46b8879028cc` |
+| 0.6.7 | 1.3 MB | v9 | [Workbuddy2API-0.6.7-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.7/Workbuddy2API-0.6.7-source.zip) | `6f33365dd0187012690cbe6b620aff6a73f89c8455c387f038cd301446f4fa14` |
 | 0.6.6 | 1.3 MB | v9 | [Workbuddy2API-0.6.6-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.6/Workbuddy2API-0.6.6-source.zip) | `2a1750f887042a5010cedde11e2484224a647ed3ea7ee9f02c54c11f8cc50749` |
 | 0.6.5 | 1.3 MB | v9 | [Workbuddy2API-0.6.5-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.5/Workbuddy2API-0.6.5-source.zip) | `14ff9a40f302d56ac895174e309f6b5e116cef9fd36161dd7585f502f1eed5fd` |
 | 0.6.4 | 1.3 MB | v8 | [Workbuddy2API-0.6.4-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.4/Workbuddy2API-0.6.4-source.zip) | `f098336a23474f051c2e5682e3a510b0cfb2e4f6aae8935aa68965367d227440` |
 
 ## 各版本说明
 
+- **0.6.8**（2026-12-29）：修复签到假阳性（没签到却显示「已签到」），无接口/schema 变更 —— 签到日界固定 CST，用上游 `checkin_dates` 复核 `today_checked_in`；`daily-checkin` 后必须二次查询确认才写本地账；未确认的账号显示「待上游确认」并自动重试；手动签到强制重查并真正发起幂等签到。见源码包内 `docs/发布说明-0.6.8.md` 或 [Release 说明](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.8)。
 - **0.6.7**（2026-12-28）：连接更稳 + 官方客户端指纹对齐，无接口/schema 变更 —— 连接层快速失败先在原账号换新连接重试一次，仍失败自动换健康账号且原账号只记连败不立刻冷却；WebUI 改 PROXY 后共享客户端自动重建；chat 补齐官方 CLI 的 OpenAI Node SDK 指纹头、`X-Agent-Purpose/Runtime`、按会话稳定复用的 `X-Conversation-ID`、`X-Private-Data` 按账号类型。见源码包内 `docs/发布说明-0.6.7.md` 或 [Release 说明](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.7)。
 - **0.6.6**（2026-12-24）：响应速度优化，无接口/schema 变更 —— SQLite WAL 下改为 `synchronous=NORMAL`（写入不再每次 fsync）、上游 HTTP 连接保活 5s→60s、Chat 流式每块只解析一次 JSON。见源码包内 `docs/发布说明-0.6.6.md` 或 [Release 说明](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.6)。
 - **0.6.5**（2026-12-24）：schema v8→v9，修复 `credits_expire_at` 存成 TEXT 导致重启后 `/admin/overview`、`/admin/accounts`、`/admin/models` 全部 500；Admin Token 改常量时间比较；账号限流抖动只向上加。

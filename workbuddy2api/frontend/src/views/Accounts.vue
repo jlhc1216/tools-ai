@@ -171,14 +171,19 @@ async function checkin() {
   try {
     const res = await api.checkin()
     const parts = (res.results || []).map((r) => {
-      // inactive（活动未开启）既不是成功也不是失败，单独标出来，
-      // 否则用户会以为是签到出错了
-      const state = r.already ? '已签到' : r.inactive ? '活动未开启' : r.ok ? '成功' : '失败'
+      // inactive（活动未开启）、pending（等待上游复核）既不是成功也不是失败，
+      // 单独标出来；pending 不能写成"已签到"，否则就是用户遇到的假阳性。
+      const state = r.pending ? '待上游确认'
+        : r.already ? '已签到'
+          : r.inactive ? '活动未开启'
+            : r.ok ? '成功' : '失败'
       return `${r.uid.slice(0, 8)} ${state}`
     })
     const skippedCount = (res.skipped || []).length
     const skipMsg = skippedCount ? `（跳过 ${skippedCount} 个已签到/活动未开启账号）` : ''
-    message.success(`签到结果：${parts.join(', ') || '无账号'}${skipMsg}`)
+    const text = `签到结果：${parts.join(', ') || '无账号'}${skipMsg}`
+    if ((res.results || []).some((r) => r.pending)) message.warning(`${text}（稍后自动复核）`)
+    else message.success(text)
     load()
   } catch { /* 拦截器已提示 */ }
 }
