@@ -1,3 +1,13 @@
+<p align="center"><img src="assets/hero-ultra.gif" alt="实用工具 AI 服务 · 动态主视觉" width="100%"></p>
+
+<div align="center">
+
+### [✦ 进入动态门户](https://jlhc1216.github.io/tools-ai/)
+
+**动画主视觉 · 粒子背景 · 滚动入场 · 悬浮联动 · 搜索筛选 · 版本弹窗 · 深浅主题**
+
+</div>
+
 # 实用工具（AI 服务）
 
 日常用得上的实用工具与 AI 相关程序，安装包均为原始文件，按需自取。
@@ -37,6 +47,19 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 | [NapCat.Shell.Windows.OneKey.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip)（Windows 一键安装器） | 971 KB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCat.Shell.Windows.OneKey.zip) |
 | [NapCatQQ-v4.18.42-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCatQQ-v4.18.42-source.zip)（最后一版完整源码） | 56.7 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/NapCatQQ-v4.18.42-source.zip) |
 
+## 文档导航
+
+| 入口 | 内容 |
+| --- | --- |
+| [✨ 动态门户](https://jlhc1216.github.io/tools-ai/) | 动画首页、应用搜索、版本时间线与全部资产 |
+| [🚀 下载中心](./下载链接.md) | 全部本仓库直链、文件大小、SHA256 |
+| [🧩 应用目录](./apps/README.md) | 每个应用的用途、平台、要求与版本入口 |
+| [📚 使用指南](./guides/README.md) | 安装、校验、WorkBuddy2API 部署与排错 |
+| [🕘 DSH Go 历史版本](./dsh-go-历史版本.md) | DSH Go 40 个版本（1.0.0 ～ 2.3.3） |
+| [🕘 WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md) | WorkBuddy2API 4 个版本（0.6.4 ～ 0.6.7） |
+| [🕘 Operit 历史版本](./历史版本.md) | Operit 35 个版本 |
+| [🛡️ 项目说明](./meta/项目说明.md) | 归档边界、来源、许可与更新规则 |
+
 ## 内容清单
 
 | 名称 | 版本 | 平台 | 文件 | 说明 |
@@ -70,6 +93,10 @@ NapCat 4.18.42 只认 **build 40768–53644** 的 QQ，超过就起不来。能�
 | Linux amd64 / arm64 | 3.2.34-53644 | 已内置在 Docker 镜像里，不用另装 |
 
 装完记得关掉自动升级：9.9.37（54395）、9.9.38（55173）的 build 都超了范围。
+
+## 动态应用矩阵
+
+<p align="center"><img src="assets/matrix.gif" alt="WorkBuddy2API、Operit 与 NapCatQQ 动态应用矩阵" width="100%"></p>
 
 ## WorkBuddy2API
 
@@ -143,6 +170,8 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 - Docker 镜像导入：`docker load -i napcat-docker-v4.18.42-amd64.tar`。
 
 ## 更新记录
+
+- 2026-12-28：恢复动态门户、主题动画与应用指南中心，同步 DSH Go 2.3.3 / WorkBuddy2API 0.6.7 最新数据。
 
 - 2026-12-28：WorkBuddy2API 升级到 0.6.7：连接更稳（连接层快速失败先在原账号换新连接重试，仍失败自动换健康账号、原账号只记连败不立刻冷却；WebUI 改 PROXY 后共享客户端自动重建）+ 官方客户端指纹对齐（OpenAI Node SDK 指纹头、`X-Agent-Purpose/Runtime`、同会话稳定的 `X-Conversation-ID`、按账号类型的 `X-Private-Data`），无接口/schema 变更；源码包见 [Releases workbuddy2api-v0.6.7](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.7)。
 - 2026-12-27：归档 DSH Go 全部 40 个版本（1.0.0 ～ 2.3.3，约 8.8 GB）到本仓库 Releases，并新增 [dsh-go-历史版本.md](./dsh-go-历史版本.md)；DSH Go 的下载条目下加“历史版本”入口。
