@@ -66,22 +66,38 @@
    每请求换新值命中率完全不变 → 上游缓存是**账号 + prompt 前缀**维度的
    （与 `gateway/session.py` 的账号粘性假设一致），不是会话 id 维度的。
 
-**刻意没有发送的东西**
+**0.6.7：按官方 CLI 抓包补齐指纹与会话 id**
 
-官方 CLI 还会带 `X-Conversation-ID` / `X-Session-ID`。本模块**不发**这两个：
-CW4/CW5 实测单独发送它们对响应和控制台显示都没有任何影响，而
-`X-Conversation-ID` 从命名看很可能正是上游会话/prompt cache 的归属键——
-本项目有专门的会话粘性路由（`gateway/session.py`）用于保住上游 prompt cache，
-每请求换一个随机值有打散缓存、白烧额度的风险。在实测清楚它到底影响什么之前，
-不引入这个不确定性。
+参考实现 cli2api 对当前官方桌面端（内嵌 CLI，OpenAI Node SDK）抓包，官方聊天
+请求的形状是：
 
-`X-Conversation-Message-ID` / `X-Conversation-Request-ID` 则不同：它们按语义
-就是"这条消息" / "这次请求"的 id，每请求一个新的才是正确用法（官方桌面端也
-在同一个任务里逐请求换值），且后者已实测对缓存零影响，所以照发。
+  - `X-Request-ID` 与 `X-Conversation-Message-ID` 同值：每请求新铸的 32 位 hex；
+  - `X-Conversation-ID` 与 `X-Conversation-Request-ID` 同值：带连字符的 UUID，
+    **同一会话内保持不变**（官方 CLI 的 session.id）；
+  - 额外带 OpenAI Node SDK 指纹（`X-Stainless-*` 八个头）、`X-Agent-Purpose` /
+    `X-Agent-Runtime` 等 CLI 通道头，`Accept: application/json`；chat 请求**不带**
+    Origin/Referer（官方 SDK 请求本来就不带，我们此前也没带）。
+
+本模块据此升级（0.6.7）：
+
+  - `X-Conversation-ID` 改为发送，但**绝不每请求随机**：值由
+    `conversation_id_for(uid, session_key)` 按「账号 + 会话键」派生，同一会话的
+    每一轮复用同一个 id（不同账号/会话互不相同）。此前不发是担心随机值打散
+    prompt cache；派生值稳定，且与 `gateway/session.py` 的账号粘性同源，既对齐
+    官方行为，也不引入缓存风险。
+  - `X-Conversation-Request-ID` 与 `X-Conversation-ID` 同值（官方抓包如此）。
+    旧版与 `X-Request-ID` 共用 32 位 hex 是简化写法，外观上即可被区分出来。
+  - `X-Session-ID` 仍然不发：当前官方客户端抓包里也没有这个头。
+
+`X-Conversation-Message-ID` 继续与 `X-Request-ID` 同值（近几版官方 CLI 抓包即
+如此；早期桌面端曾三者各不相同）。SSE 消息 id 与响应头 `x-request-id` 仍可用
+`X-Request-ID` 对账。
 """
 from __future__ import annotations
 
+import hashlib
 import os
+import uuid
 
 from . import region
 
@@ -101,10 +117,58 @@ _IDENTITY = {
     "X-Private-Data": "false",
 }
 
+# 官方 CLI 聊天链路的 OpenAI Node SDK 指纹 + CLI 通道头（0.6.7，来自 cli2api 对
+# 当前官方桌面端内嵌 CLI 的抓包）。旧版的聊天头只有 X-Agent-Type/Intent 两个，
+# 缺了 SDK 指纹，WAF/风控侧一眼就能与官方流量区分开。
+#
+# 注意：
+#  - OS / Arch 固定写捕获值（MacOS / arm64），**不能**跟随网关所在机器变化——
+#    否则等于把部署机平台报给上游，反而更可疑；
+#  - `Accept: application/json` 是官方 SDK 的取值（身份头里那个 `*/*` 留给
+#    目录/计费等非 chat 接口）；
+#  - `X-Department-Info` 官方 chat 固定发送，个人账号无部门时发空值（不要改成
+#    X-No-* 占位）。
+_CHAT_SDK_FINGERPRINT = {
+    "Accept": "application/json",
+    "X-Agent-Type": "main",
+    "X-Agent-Intent": "craft",
+    "X-Agent-Purpose": "conversation",
+    "X-Agent-Runtime": "local-agent",
+    "X-Stainless-Lang": "js",
+    "X-Stainless-Package-Version": "6.25.0",
+    "X-Stainless-OS": "MacOS",
+    "X-Stainless-Arch": "arm64",
+    "X-Stainless-Runtime": "node",
+    "X-Stainless-Runtime-Version": "v22.21.1",
+    "X-Stainless-Retry-Count": "0",
+    "X-Stainless-Timeout": "1200",
+    "X-Department-Info": "",
+}
+
 
 def new_request_id() -> str:
     """生成一个请求 id：32 位十六进制，与官方 CLI 的 X-Request-ID 同格式。"""
     return os.urandom(16).hex()
+
+
+def new_conversation_id() -> str:
+    """生成一个带连字符的 UUIDv4 会话 id（官方客户端无会话时每次新建一个）。"""
+    return str(uuid.uuid4())
+
+
+def conversation_id_for(uid: str, session_key: str) -> str:
+    """(账号 uid, 会话键) → 稳定的带连字符 UUID 会话 id（同会话复用）。
+
+    用 SHA-256 派生而不是随机数：同一账号同一会话的每一轮拿到同一个 id，
+    不同账号、不同会话互不相同。官方 CLI 的 `X-Conversation-ID` 在一个会话里
+    保持不变；即便上游拿它做会话归属或 prompt cache 键，稳定值也只会与
+    `gateway/session.py` 的账号粘性同向，不会打散缓存。
+    """
+    raw = bytearray(hashlib.sha256(f"{uid}|{session_key}".encode("utf-8")).digest()[:16])
+    raw[6] = (raw[6] & 0x0F) | 0x40   # UUID v4 形态
+    raw[8] = (raw[8] & 0x3F) | 0x80   # RFC 4122 variant
+    h = raw.hex()
+    return f"{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:32]}"
 
 
 def identity_headers(domain: str | None) -> dict:
@@ -118,28 +182,28 @@ def identity_headers(domain: str | None) -> dict:
     })
 
 
-def chat_headers(domain: str | None) -> dict:
-    """聊天链路额外需要的头。
+def chat_headers(domain: str | None, *, uid: str = "", session_key: str = "") -> dict:
+    """聊天链路额外需要的头（对齐官方 CLI 聊天请求的形状）。
 
-    与 `identity_headers` 分开，是因为只有 chat 需要每请求一个新 id：
+    与 `identity_headers` 分开，是因为只有 chat 需要每请求 id / SDK 指纹。
     带上之后上游才会用我们的 id 记账（而不是自己编一个），控制台里也才能把
     这条请求归属到具体客户端，而不是显示成「使用端 -」的匿名流量。
 
-    三个 id 头**共用同一个值**（上游分别用在三个地方，互不干扰）：
-      - `X-Request-ID`              → 响应头 `x-request-id`
-      - `X-Conversation-Message-ID` → SSE 里的消息 `id`
-      - `X-Conversation-Request-ID` → 控制台「请求」列的 id（不发就是 `crb-<uuid1>`）
+    id 头的官方形状（0.6.7）：
+      - `X-Request-ID`              → 响应头 `x-request-id`（每请求新铸）
+      - `X-Conversation-Message-ID` → SSE 里的消息 `id`（与 X-Request-ID 同值）
+      - `X-Conversation-ID`         → 会话 id（带连字符 UUID；同账号同会话稳定）
+      - `X-Conversation-Request-ID` → 控制台「请求」列的 id（与 X-Conversation-ID 同值）
 
-    官方客户端给这三者各发一个独立的 uuid4。这里刻意复用同一个值：控制台看到的
-    仍然是纯 32 位 hex（外观与官方一致），但排查问题时**一个 id 就能把
-    「控制台记录 ↔ 响应头 ↔ SSE 消息」串起来**，对账成本低得多。上游没有基于
-    这些 id 的幂等/去重逻辑（chat 链路无重试），复用不会造成语义冲突。
+    session_key 来自 `gateway.session.extract_session_key`（与选号粘性同源）；
+    为空时按官方「无会话」行为每次新建一个临时会话 id。
     """
-    rid = new_request_id()
-    return dict(identity_headers(domain), **{
-        "X-Request-ID": rid,                 # → 响应头 x-request-id
-        "X-Conversation-Message-ID": rid,    # → SSE 里的 id（消息 id）
-        "X-Conversation-Request-ID": rid,    # → 控制台「请求」列的 id
-        "X-Agent-Type": "main",
-        "X-Agent-Intent": "craft",
+    request_id = new_request_id()
+    conversation_id = (conversation_id_for(uid, session_key) if session_key
+                       else new_conversation_id())
+    return dict(identity_headers(domain), **_CHAT_SDK_FINGERPRINT, **{
+        "X-Request-ID": request_id,                # → 响应头 x-request-id
+        "X-Conversation-Message-ID": request_id,   # → SSE 里的 id（消息 id）
+        "X-Conversation-ID": conversation_id,      # 会话 id（同会话复用）
+        "X-Conversation-Request-ID": conversation_id,  # → 控制台「请求」列的 id
     })

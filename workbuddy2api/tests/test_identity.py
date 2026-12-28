@@ -106,32 +106,57 @@ class TestIdentityHeaders(unittest.TestCase):
         self.assertEqual(len(h["X-Request-ID"]), 32)
         self.assertEqual(h["X-Agent-Type"], "main")
         self.assertEqual(h["X-Agent-Intent"], "craft")
+        self.assertEqual(h["X-Agent-Purpose"], "conversation")
+        self.assertEqual(h["X-Agent-Runtime"], "local-agent")
 
     def test_chat_headers_send_message_id(self):
         # 实测：X-Conversation-Message-ID 决定 SSE 里的消息 id（不回显则上游自己编）
+        # 0.6.7 起与官方 CLI 一致：与 X-Request-ID 同值、每请求新铸
         h = identity.chat_headers("www.workbuddy.ai")
         self.assertEqual(h["X-Conversation-Message-ID"], h["X-Request-ID"])
 
-    def test_chat_headers_send_conversation_request_id(self):
-        """实测：控制台「请求」列那个 id 由 `X-Conversation-Request-ID` 决定；
-        不发时上游代造成 `crb-<uuid1>`（这就是长期对不上的那个前缀）。
-        与其余两个 id 头共用同一个值，便于「控制台 ↔ 响应头 ↔ SSE」对账。"""
+    def test_chat_headers_send_official_conversation_ids(self):
+        """0.6.7 起按官方 CLI 抓包：X-Conversation-ID 与 X-Conversation-Request-ID
+        同为带连字符的 UUID（同会话复用），与 32 位 hex 的 X-Request-ID 区分开。"""
         h = identity.chat_headers("www.workbuddy.ai")
-        self.assertEqual(h["X-Conversation-Request-ID"], h["X-Request-ID"])
-        self.assertEqual(len(h["X-Conversation-Request-ID"]), 32)
+        conv = h["X-Conversation-ID"]
+        self.assertEqual(len(conv), 36)
+        self.assertEqual(conv.count("-"), 4)
+        self.assertEqual(h["X-Conversation-Request-ID"], conv)
+        self.assertNotEqual(conv, h["X-Request-ID"])
 
-    def test_chat_headers_do_not_send_conversation_scope_ids(self):
-        """刻意不发会话级 id：CW4/CW5 实测它们单独发送对响应和控制台显示都没有
-        任何影响，而 `X-Conversation-ID` 很可能正是上游 prompt cache 的归属键——
-        每请求随机有打散缓存、白烧额度的风险（见 identity.py 模块注释）。
-        这条用例防止有人"顺手补齐"。
+    def test_chat_headers_stable_conversation_id_per_session(self):
+        """同一账号同一会话必须复用会话 id；不同账号/会话互不相同（防串会话）。"""
+        a1 = identity.chat_headers("www.workbuddy.ai", uid="u1", session_key="sess-a")
+        a2 = identity.chat_headers("www.workbuddy.ai", uid="u1", session_key="sess-a")
+        self.assertEqual(a1["X-Conversation-ID"], a2["X-Conversation-ID"])
+        self.assertEqual(a1["X-Conversation-Request-ID"], a2["X-Conversation-Request-ID"])
+        self.assertNotEqual(a1["X-Request-ID"], a2["X-Request-ID"])
+        other_session = identity.chat_headers("www.workbuddy.ai", uid="u1", session_key="sess-b")
+        other_account = identity.chat_headers("www.workbuddy.ai", uid="u2", session_key="sess-a")
+        self.assertNotEqual(other_session["X-Conversation-ID"], a1["X-Conversation-ID"])
+        self.assertNotEqual(other_account["X-Conversation-ID"], a1["X-Conversation-ID"])
+        # 无会话：退化成官方「无会话」行为，每次新建临时会话 id
+        n1 = identity.chat_headers("www.workbuddy.ai")
+        n2 = identity.chat_headers("www.workbuddy.ai")
+        self.assertNotEqual(n1["X-Conversation-ID"], n2["X-Conversation-ID"])
 
-        注意 `X-Conversation-Request-ID` **不在**排除名单里：它是请求级 id，
-        且已实测对 prompt cache 零影响（命中 2304/2358 保持不变）。"""
-        h = identity.chat_headers("www.workbuddy.ai")
-        for key in ("X-Conversation-ID", "X-Session-ID"):
+    def test_chat_headers_carry_openai_sdk_fingerprint(self):
+        """官方 CLI 聊天请求的 OpenAI Node SDK 指纹 + CLI 通道头（0.6.7）。"""
+        h = identity.chat_headers("www.codebuddy.cn")
+        self.assertEqual(h["Accept"], "application/json")
+        self.assertEqual(h["X-Stainless-Lang"], "js")
+        self.assertEqual(h["X-Stainless-Package-Version"], "6.25.0")
+        self.assertEqual(h["X-Stainless-OS"], "MacOS")
+        self.assertEqual(h["X-Stainless-Arch"], "arm64")
+        self.assertEqual(h["X-Stainless-Runtime"], "node")
+        self.assertEqual(h["X-Stainless-Runtime-Version"], "v22.21.1")
+        self.assertEqual(h["X-Stainless-Retry-Count"], "0")
+        self.assertEqual(h["X-Stainless-Timeout"], "1200")
+        self.assertIn("X-Department-Info", h)
+        # 官方 chat 不带 Origin/Referer；X-Session-ID 当前官方抓包里也没有
+        for key in ("Origin", "Referer", "X-Session-ID", "X-Root-Request-ID"):
             self.assertNotIn(key, h)
-        self.assertIn("X-Conversation-Request-ID", h)
 
     def test_chat_headers_differ_per_call(self):
         a = identity.chat_headers("www.workbuddy.ai")
@@ -215,7 +240,10 @@ class TestStreamUpstreamSendsIdentity(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(h["X-Product"], "SaaS")
         self.assertEqual(h["X-IDE-Name"], "WorkBuddy")
         self.assertEqual(len(h["X-Request-ID"]), 32)
-        self.assertEqual(h["X-Conversation-Request-ID"], h["X-Request-ID"])
+        self.assertEqual(h["X-Conversation-Message-ID"], h["X-Request-ID"])
+        self.assertEqual(h["X-Conversation-Request-ID"], h["X-Conversation-ID"])
+        self.assertEqual(h["Accept"], "application/json")
+        self.assertEqual(h["X-Stainless-Lang"], "js")
         # 原有鉴权/路由字段不能被身份头挤掉
         self.assertEqual(h["Authorization"], "Bearer t")
         self.assertIn("workbuddy.ai", sink["url"])

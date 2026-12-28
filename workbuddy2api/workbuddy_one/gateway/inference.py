@@ -31,6 +31,39 @@ COOLDOWN_NONE = 0.0
 COOLDOWN_SOFT = 60.0       # 通用失败
 COOLDOWN_HARD = 1800.0     # 认证/限流（401/403/429）
 
+# ---- 连接层瞬时失败的同号重试（0.6.7）----
+# 传输层异常（还没拿到上游 HTTP 响应）不等于账号坏了，但对用户就是一次 502。
+# 实测依据（billing.py 里 2026-09-22 的 20 次探测）：对国际版上游约 25% 的失败是
+# ~5s 的 ConnectError（TLS 握手中被对端/中间设备断开），隔一下重打即可成功；
+# 另一种是跑满 connect 超时（10s）的 ConnectTimeout，说明链路确实不通，重试只会
+# 让耗时翻倍。阈值 8.0 夹在两种失败之间：
+#   - 快速失败（真正建连耗时 < 8s）→ 原账号换新连接重试 1 次（顺带自愈
+#     「旧 keep-alive 连接刚被对端关掉」这类 RemoteProtocolError）
+#   - 慢失败（≥ 8s）→ 不原地重试，直接看有没有其它健康账号可换
+TRANSPORT_FAST_FAIL_SECONDS = 8.0
+TRANSPORT_RETRY_DELAY = 0.3
+# 刻意不含 httpx.ReadTimeout：上游流式 read 超时是 300s，跑到它说明已经等了 5 分钟，
+# 再重试只会让用户再等一轮。也不含 ProxyError / UnsupportedProtocol 等确定性配置错误。
+_RETRYABLE_TRANSPORT = (
+    httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadError,
+    httpx.WriteError, httpx.RemoteProtocolError, httpx.CloseError,
+)
+
+
+def is_retryable_transport(exc: BaseException) -> bool:
+    """连接层瞬时错误（不是上游给出的 HTTP 响应，也不是协议/代理配置错误）。"""
+    return isinstance(exc, _RETRYABLE_TRANSPORT)
+
+
+def _transport_was_fast(exc: BaseException) -> bool:
+    """这次建连失败是否属于「快速失败」（可原位重试）。
+
+    `connect_elapsed` 由 `open_upstream_once` 在真正建连那一段打点（不含限速等待、
+    token 刷新、等名额）；没有这个属性（单测直接造的异常）按快速失败处理。
+    """
+    elapsed = getattr(exc, "connect_elapsed", None)
+    return elapsed is None or elapsed < TRANSPORT_FAST_FAIL_SECONDS
+
 
 def cooldown_for(status_code: int) -> float:
     """按上游 HTTP 状态码选择冷却时长（**已不参与主链路**，保留给旧调用方/测试）。
@@ -206,11 +239,22 @@ async def open_upstream_once(ctx, account, body: dict):
                 "message": "账号连接名额繁忙，请稍后重试", "type": "capacity_error"}})
         await asyncio.sleep(0.05)
     it = None
+    t_connect = time.monotonic()
     try:
         it = stream_upstream(headers, body).__aiter__()
         first = await it.__anext__()   # 首次 anext 会真正发起上游请求；失败抛 UpstreamError
     except StopAsyncIteration:
         raise UpstreamError(502, b'{"error":{"message":"upstream returned an empty stream","type":"upstream_error"}}')
+    except httpx.HTTPError as e:
+        # 打点「真正建连」的耗时，供 open_upstream 判断是否值得同号快速重试（0.6.7）。
+        # 不含限速等待 / token 刷新 / 等并发名额的时间，避免慢等待误吞重试机会。
+        try:
+            e.connect_elapsed = time.monotonic() - t_connect
+        except Exception:  # noqa: BLE001
+            pass
+        if it is not None:
+            await it.aclose()
+        raise
     except BaseException:
         if it is not None:
             await it.aclose()
@@ -218,6 +262,35 @@ async def open_upstream_once(ctx, account, body: dict):
     finally:
         ctx.pool.release_slot(account.uid)
     return it, first
+
+
+def _note_transport_failure(ctx, account) -> None:
+    """连接层失败只记一次连败（不立刻冷却）：连败到阈值才降权（P1-2 机制）。"""
+    try:
+        ctx.pool.note_failures(account.uid, config.fail_streak_threshold,
+                               config.fail_degrade_seconds)
+    except Exception:  # noqa: BLE001
+        logger.debug("连败计数失败 uid=%s", account.uid[:8], exc_info=True)
+
+
+async def _open_with_transport_retry(ctx, account, body: dict):
+    """单账号建连：快速失败的连接层错误换一条新连接重试一次（仅首字节之前）。
+
+    与 `open_upstream_once` 返回相同的 (iterator, first)。重试只发生在还没有拿到
+    任何响应字节时，且仍用原账号（不动选号与缓存粘性）；仍失败时把异常原样抛出，
+    由 `open_upstream` 决定换号还是交回路由层。
+    """
+    try:
+        return await open_upstream_once(ctx, account, body)
+    except httpx.HTTPError as e:
+        if not is_retryable_transport(e) or not _transport_was_fast(e):
+            raise
+        elapsed = getattr(e, "connect_elapsed", None)
+        logger.info("账号 %s 上游连接层快速失败（%s%s），换新连接重试一次",
+                    account.uid[:8], type(e).__name__,
+                    f"，{elapsed:.2f}s" if isinstance(elapsed, (int, float)) else "")
+        await asyncio.sleep(TRANSPORT_RETRY_DELAY)
+        return await open_upstream_once(ctx, account, body)
 
 
 def apply_error_policy(ctx, account, kind: ErrKind, act, model: str):
@@ -271,12 +344,14 @@ async def open_upstream(ctx, account, body: dict):
         不换号、不罚号，原样抛给调用方透传。同一份 body 换任何账号结果都一样，
         换号只会白烧健康号的请求配额。
       - 账号级错误 → 按策略罚号（冷却/禁用/(账号,模型) 冷却）后换号重试一次。
+      - 连接层瞬时错误（0.6.7）→ 先同号换新连接快速重试一次；仍失败时有其它健康
+        账号则换号再试一次，原账号只记一次连败（不立刻冷却）。
     """
     # 脱敏在选号后、发上游前施加：只在此处做一次，避免换号重试时重复注入零宽字符
     body = apply_desensitize(body, account)
     model = str(body.get("model") or "").strip()
     try:
-        it, first = await open_upstream_once(ctx, account, body)
+        it, first = await _open_with_transport_retry(ctx, account, body)
         return it, first, account
     except UpstreamError as e:
         e.account = account
@@ -314,6 +389,38 @@ async def open_upstream(ctx, account, body: dict):
             e2.account = alt
             e2.policy_applied = True
             raise
+        return it, first, alt
+    except httpx.HTTPError as e:
+        # 连接层失败（同号快速重试后仍失败；不是上游给出的 HTTP 错误答复）。
+        # 有其它健康账号就换号再试一次——对用户是无感恢复；原账号只记一次连败，
+        # 不立刻冷却（网络抖动不该把一个好号打进 60s 冷却）。
+        if not is_retryable_transport(e):
+            raise
+        e.account = account
+        logger.info("账号 %s 上游连接失败（%s），尝试换号", account.uid[:8], type(e).__name__)
+        try:
+            alt = pick_account(ctx, regions=model_regions(ctx, body), model=model,
+                               exclude={account.uid})
+        except HTTPException:
+            # 没有别的好号可用：保留最初的传输层错误，交回路由层记 502。
+            raise e
+        try:
+            it, first = await _open_with_transport_retry(ctx, alt, body)
+        except UpstreamError as e2:
+            _note_transport_failure(ctx, account)
+            e2.account = alt
+            e2.policy_applied = True
+            kind2 = classify(e2.status_code, e2.raw, e2.headers)
+            act2 = action_for(kind2, e2.raw, e2.headers)
+            await asyncio.to_thread(apply_error_policy, ctx, alt, kind2, act2, model)
+            raise
+        except httpx.HTTPError as e2:
+            _note_transport_failure(ctx, account)
+            ctx.pool.on_failure(alt.uid, COOLDOWN_SOFT)
+            e2.account = alt
+            e2.policy_applied = True
+            raise
+        _note_transport_failure(ctx, account)
         return it, first, alt
 
 

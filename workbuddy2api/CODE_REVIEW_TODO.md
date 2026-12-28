@@ -629,3 +629,12 @@ Responses 助手历史与工具结果复用多模态转换；Anthropic tool_resu
 - **上游连接保活 60s**：`upstream._get_client()` 之前显式传了 `httpx.Limits(max_connections=50, max_keepalive_connections=20)` 但漏了 `keepalive_expiry`，httpx 默认只有 5s，两轮对话间隔超过 5 秒就要重新 TCP+TLS 握手；现显式 60s。`net.DEFAULT_LIMITS` 同步 30s → 60s。
 - **Chat 流式热路径单次 JSON 解析**：`process_chat_sse()` 一次 `json.loads` 同时产出记账增量（content/reasoning）、清洗后的透传行、usage 与 finish_reason，替代原先路由 + `delta_parts` + `sanitize_chat_sse` 的 3 次解析；`delta_parts` / `sanitize_chat_sse` 保留兼容，测试逐行对比结果一致。
 - 回归测试：`tests/test_perf_tuning_0_6_6.py`（16 项）。
+
+---
+
+### 54. ✅ 已完成（2026-12-28，0.6.7）——连接更稳 + 官方客户端指纹对齐
+
+- **连接层快速失败同号重试 / 自动换号**：`open_upstream_once` 在真正建连段打点 `connect_elapsed`；`open_upstream` 对首字节前的传输层瞬时错误（`ConnectError` / `ConnectTimeout` / `ReadError` / `WriteError` / `RemoteProtocolError` / `CloseError`）快速失败（<8s）时原账号换新连接重试 1 次，慢失败（≥8s）不原地重试；仍失败且有其它健康账号则换号再试，原账号只 `note_failures` 一次连败、不立刻冷却；单账号行为不变。`httpx.ReadTimeout` 与 `ProxyError` / `UnsupportedProtocol` 不重试。
+- **代理热更新**：`upstream._get_client()` 记录 `_client_proxy`，与 `config.proxy_effective` 不一致即重建共享 `AsyncClient`（旧客户端 300s 宽限期后关闭，不截断在途流）。
+- **官方客户端指纹**：chat 请求补 `X-Stainless-*`（8 个头）、`X-Agent-Purpose: conversation`、`X-Agent-Runtime: local-agent`、`Accept: application/json`、空 `X-Department-Info`；`X-Request-ID` = `X-Conversation-Message-ID`（每请求新 32 位 hex），`X-Conversation-ID` = `X-Conversation-Request-ID`（账号+会话键派生、同会话稳定的带连字符 UUID）；`X-Private-Data` 企业账号 `true` / 个人 `false`。UA / `X-IDE-Version` / `X-Product-Version` / `X-IDE-Name` 区域值有意不动。
+- 回归测试：`tests/test_connect_identity_0_6_7.py`（9 项）+ `tests/test_identity.py` 同步；全量 610 passed。
