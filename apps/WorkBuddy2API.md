@@ -11,20 +11,20 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 版本 | 0.6.7 · schema v9 |
+| 版本 | 0.6.9 · schema v9 |
 | 源码 | [仓库目录](../workbuddy2api/) |
-| 源码包 | [下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.7/Workbuddy2API-0.6.7-source.zip) |
+| 源码包 | [下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.9/WorkBuddy2API-0.6.9-source.zip) |
 | 部署 | [部署指南](../guides/WorkBuddy2API-部署指南.md) |
-| 历史版本 | [0.6.4 / 0.6.5 / 0.6.6 / 0.6.7](../workbuddy2api-历史版本.md) |
+| 历史版本 | [0.6.4 / 0.6.5 / 0.6.6 / 0.6.7 / 0.6.8 / 0.6.9](../workbuddy2api-历史版本.md) |
 | 参考项目 | [ecosystem 索引](../workbuddy2api/ecosystem/README.md) |
 
 
-## 0.6.7 改进重点
+## 0.6.9 改进重点
 
-- 连接层快速失败先在原账号换新连接重试，仍失败自动换健康账号，原账号只记连败、不立刻冷却。
-- WebUI 改 PROXY 后共享客户端自动重建，无需重启进程。
-- 对齐官方客户端的 OpenAI Node SDK 指纹、会话 ID 与账号类型标识。
-- 回归测试 610 项通过，无接口和数据库结构变更。
+- 回滚 0.6.7 的官方客户端指纹伪装：移除 OpenAI Node SDK `X-Stainless-*` 指纹头、`X-Agent-Purpose/Runtime`、`X-Department-Info`、`X-Conversation-ID`。
+- `X-Private-Data` 恢复固定 `false`；三个请求 ID 恢复共用同一个每请求 32 位 hex；`Accept` 恢复为常规值。
+- 保留 0.6.7 的连接稳定性（快速失败同号重试、自动换号、代理热更新）与 0.6.8 的签到假阳性修复。
+- 回归测试 614 项通过，无接口和数据库结构变更。
 
 > [!IMPORTANT]
 > 源码包不含 ecosystem 大目录；需要参考项目源码时直接浏览仓库内 ecosystem。API Key 只自己保管，不把真实 Key、登录态或数据库上传到公开仓库。
