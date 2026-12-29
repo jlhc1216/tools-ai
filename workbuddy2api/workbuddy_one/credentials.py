@@ -155,9 +155,6 @@ class CredentialManager:
             "X-Tenant-Id": account.get("enterpriseId", ""),
             "X-Domain": domain,
         })
-        # 官方 CLI 按账号类型上报 X-Private-Data：企业账号 true、个人账号 false
-        # （0.6.7；静态身份表里默认 false，这里按账号覆盖）。
-        h["X-Private-Data"] = "true" if account.get("enterpriseId") else "false"
         return h
 
     def _refresh(self):

@@ -28,7 +28,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 
 | 文件 | 大小 | 下载 |
 | --- | --- | --- |
-| [WorkBuddy2API-0.6.8-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.8/WorkBuddy2API-0.6.8-source.zip)（WorkBuddy2API 0.6.8 源码包，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览）<br>历史版本：[WorkBuddy2API 历史版本（5 个）](./workbuddy2api-历史版本.md) | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.8/WorkBuddy2API-0.6.8-source.zip) |
+| [WorkBuddy2API-0.6.9-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.9/WorkBuddy2API-0.6.9-source.zip)（WorkBuddy2API 0.6.9 源码包，回滚官方客户端指纹伪装，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览）<br>历史版本：[WorkBuddy2API 历史版本（6 个）](./workbuddy2api-历史版本.md) | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.9/WorkBuddy2API-0.6.9-source.zip) |
 | [dsh-go-2.3.3-arm64.apk](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk)（DSH Go · DeepSeek Harness 安卓客户端）<br>[历史版本](./dsh-go-历史版本.md) | 279.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk) |
 | [iDroid-v0.12.0.apk](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk)（iDroid · 安卓上原生运行 iOS，无需 root/刷机） | 36.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk) |
 | [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |

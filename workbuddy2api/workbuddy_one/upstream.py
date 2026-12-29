@@ -78,17 +78,6 @@ def _get_client() -> httpx.AsyncClient:
     return _client
 
 
-def _conversation_key(body: dict) -> str:
-    """从上游 body 提取会话键（与选号粘性同源，见 gateway.session.extract_session_key）。"""
-    if not isinstance(body, dict):
-        return ""
-    try:
-        from .gateway.session import extract_session_key
-        return extract_session_key(body)
-    except Exception:  # noqa: BLE001
-        return ""
-
-
 def build_upstream_body(payload: dict) -> dict:
     """从客户端请求体构造上游 body：白名单筛选 + 强制流式。"""
     body = {k: payload[k] for k in PASSTHROUGH_BODY_KEYS if k in payload}
@@ -119,15 +108,11 @@ def _chat_url(headers) -> str:
 async def stream_upstream(headers: dict, body: dict) -> AsyncIterator[str]:
     """透传上游 SSE 流，逐行 yield 原始 data 行（含 [DONE]）。"""
     url = _chat_url(headers)
-    domain = _domain_from_headers(headers)
-    uid = str(headers.get("X-User-Id") or headers.get("x-user-id") or "")
-    # 聊天链路补身份头 + 每请求 id + 官方 SDK 指纹（0.6.7）：上游据此把请求归属到
-    # 某个「使用端」。不带的话上游会替我们编一个 id（控制台里显示成「使用端 -」、
+    # 聊天链路补身份头 + 每请求一个的 request id：上游据此把请求归属到某个
+    # 「使用端」。不带的话上游会替我们编一个 id（控制台里显示成「使用端 -」、
     # 请求 id 是上游合成的），出问题无从对账。详见 identity.py。
-    # 会话键与选号粘性同源：同一会话的 X-Conversation-ID 稳定复用（官方 CLI 语义）。
     headers = dict(headers)
-    headers.update(identity.chat_headers(domain, uid=uid,
-                                         session_key=_conversation_key(body)))
+    headers.update(identity.chat_headers(_domain_from_headers(headers)))
     client = _get_client()
     async with client.stream("POST", url, headers=headers, json=body) as resp:
         if resp.status_code != 200:

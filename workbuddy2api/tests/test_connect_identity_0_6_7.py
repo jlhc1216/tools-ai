@@ -1,12 +1,7 @@
-"""0.6.7 回归：连接层快速失败重试/换号、代理热更新、官方客户端指纹补齐。
+"""0.6.7 回归（0.6.9 起仅保留连接稳定性部分）：快速失败重试/换号与代理热更新。
 
-覆盖：
-- 连接层瞬时错误（ConnectError / RemoteProtocolError 等）在首字节前快速失败时，
-  同账号换新连接重试一次；仍失败且有其它健康账号时换号；慢失败不原地重试；
-- 原账号连接失败只记连败、不立刻冷却；open_upstream_once 记录 connect_elapsed；
-- 共享 AsyncClient 在 PROXY 配置变化后重建；
-- 聊天出站头对齐官方 CLI：OpenAI SDK 指纹、X-Agent-Purpose/Runtime、
-  X-Conversation-ID 按 (账号, 会话) 稳定复用、X-Private-Data 按账号类型。
+0.6.9 已回滚 0.6.7 的“更像官方 CLI”指纹伪装（SDK 指纹头、会话 id 对齐、
+X-Private-Data 按账号类型），本文件只覆盖连接层重试、换号与共享客户端代理重建。
 """
 from __future__ import annotations
 
@@ -18,9 +13,8 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 
-from workbuddy_one import identity, upstream
+from workbuddy_one import upstream
 from workbuddy_one.config import config
-from workbuddy_one.credentials import CredentialManager
 from workbuddy_one.gateway import inference
 from workbuddy_one.pool import AccountPool
 
@@ -65,49 +59,6 @@ class _FakeClient:
         self._sink["url"] = url
         self._sink["json"] = json
         return _FakeResp(self._sink)
-
-
-# ---------------- 官方客户端指纹 ----------------
-
-def test_credentials_private_data_follows_account_type():
-    """官方 CLI：个人账号 X-Private-Data=false，企业账号 true。"""
-    mgr = CredentialManager(Path("unused.json"))
-    auth = {"domain": "www.codebuddy.cn", "accessToken": "t"}
-    personal = mgr._build_headers_from(auth, {"uid": "u1"})
-    enterprise = mgr._build_headers_from(auth, {"uid": "u1", "enterpriseId": "e1"})
-    assert personal["X-Private-Data"] == "false"
-    assert enterprise["X-Private-Data"] == "true"
-
-
-def test_conversation_id_is_dashed_uuid_shaped():
-    cid = identity.conversation_id_for("u1", "sess")
-    assert len(cid) == 36 and cid.count("-") == 4
-    assert cid == identity.conversation_id_for("u1", "sess")
-    assert cid != identity.conversation_id_for("u2", "sess")
-    assert cid != identity.conversation_id_for("u1", "sess2")
-
-
-class TestStreamUpstreamConversationIdentity(unittest.IsolatedAsyncioTestCase):
-    async def _capture(self, headers: dict, body: dict) -> dict:
-        sink: dict = {}
-        with patch("workbuddy_one.upstream._get_client", lambda: _FakeClient(sink)):
-            async for _ in upstream.stream_upstream(headers, body):
-                pass
-        return sink["headers"]
-
-    async def test_same_chat_reuses_conversation_id_and_fresh_request_id(self):
-        body = {"model": "m", "messages": [{"role": "user", "content": "hello world"}]}
-        base = {"X-Domain": "www.codebuddy.cn", "Authorization": "Bearer t",
-                "X-User-Id": "u1"}
-        h1 = await self._capture(base, body)
-        h2 = await self._capture(base, body)
-        self.assertEqual(h1["X-Conversation-ID"], h2["X-Conversation-ID"])
-        self.assertEqual(h1["X-Conversation-Request-ID"], h1["X-Conversation-ID"])
-        self.assertNotEqual(h1["X-Request-ID"], h2["X-Request-ID"])
-        self.assertEqual(h1["X-Conversation-Message-ID"], h1["X-Request-ID"])
-        self.assertEqual(h1["X-Stainless-Lang"], "js")
-        self.assertEqual(h1["X-Agent-Purpose"], "conversation")
-        self.assertEqual(h1["Accept"], "application/json")
 
 
 # ---------------- 连接层重试 / 换号 ----------------
