@@ -129,7 +129,10 @@ _HARD_CREDIT_MARKERS = (
 )
 
 # 登录态失效（matchExact，大小写敏感）：必须与 12153 精确匹配，宽泛子串会误伤。
-_SESSION_DEAD_MARKERS = ("Offline user session not found", "12153")
+_SESSION_DEAD_MARKERS = (
+    "Offline user session not found", "12153",
+    "Session has been revoked", "refresh token revoked",
+)
 
 # 账号级授权/配额故障（matchFold）。
 # 注意 11140 **不能**按 code 判：该 code 也承载模型级限流文案
@@ -324,6 +327,11 @@ def classify(status: int, raw: bytes | str | None, headers=None) -> ErrKind:
         return ErrKind.MODEL_BLOCKED
     if status == 402:
         return ErrKind.HARD_CREDIT
+    # 401 一律按登录态失效处理：上游可能返回 JSON 12153，也可能在 APISIX 边缘
+    # 直接给 HTML「401 Authorization Required」。后者没有业务码，若落 CLIENT
+    # 只会换号不罚号，账号会一直留在池子里每个请求都撞 401。
+    if status == 401:
+        return ErrKind.SESSION_DEAD
     if _hit_fold(text, lower, _SESSION_DEAD_MARKERS):
         return ErrKind.SESSION_DEAD
     if _hit_fold(text, lower, _ACCOUNT_FAULT_MARKERS):
@@ -493,7 +501,7 @@ def action_for(kind: ErrKind, raw: bytes | str | None = b"", headers=None,
         return Action(True, _waf_cooldown(headers, now), "waf 403 block")
     if kind is ErrKind.SESSION_DEAD:
         # 12153：session 失效，短冷却救不活，必须人工重新扫码登录
-        return Action(True, 0.0, "登录态失效（12153），请重新扫码登录", disable=True)
+        return Action(True, 0.0, "登录态失效（401/12153），请重新扫码登录", disable=True)
     if kind is ErrKind.NOT_FOUND:
         # 固定 60s，不随限流退避升级：偶发路径缺失不是限流信号
         return Action(True, NOT_FOUND_COOLDOWN, "upstream 404")
@@ -529,6 +537,21 @@ def safe_err(raw: bytes, status: int) -> dict:
     except Exception:  # noqa: BLE001
         pass
     return {"error": {"message": raw.decode("utf-8", "replace"), "type": "upstream_error"}}
+
+
+def public_error(status_code: int, raw: bytes, headers=None) -> tuple[int, dict]:
+    """把上游错误翻译成给 API 调用方的 (HTTP 状态码, detail)。
+
+    上游账号登录态失效（401/12153）不是客户端的应用 API Key 错了：若原样透传
+    401，用户端只会提示「401 未授权」，看起来像 Key 失效。这里统一映射成 503 +
+    ``account_session_expired``，明确要求到管理页重新扫码登录。
+    """
+    if classify(status_code, raw, headers) is ErrKind.SESSION_DEAD:
+        return 503, {"error": {
+            "message": "上游账号登录态已失效，请打开 WorkBuddy2API 管理页重新扫码登录后再试（不是应用 API Key 错误）",
+            "type": "account_session_expired",
+        }}
+    return status_code, safe_err(raw, status_code)
 
 
 def json_error(status: int, message: str) -> str:

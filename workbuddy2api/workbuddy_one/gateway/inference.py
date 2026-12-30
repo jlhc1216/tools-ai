@@ -221,48 +221,77 @@ def get_headers(ctx, account):
                       "type": "auth_error"}})
 
 
+def _bearer_token(headers: dict) -> str:
+    """从请求头取 Bearer token（仅用于判断 401 后 token 是否已被并发刷新）。"""
+    raw = str(headers.get("Authorization") or headers.get("authorization") or "")
+    if raw.lower().startswith("bearer "):
+        return raw[7:].strip()
+    return ""
+
+
 async def open_upstream_once(ctx, account, body: dict):
     """对单个账号建立上游连接并预取首个 SSE 行，成功返回 (iterator, 首行)。
 
     在途名额只在这段窗口里占用（P1-1）：上游风控看的是**同时打到它的连接数**，
     首字节到达后流已建立，再计数只会引入"流没读完就泄漏名额"的故障模式。
     选号后的竞争由原子占位约束；满载最多等待 10 秒，不发送未获得名额的请求。
+
+    0.7.0：上游返回 401 时，先强制刷新一次登录态并用新 token 重试一次。若只是
+    accessToken 失效而 refreshToken 仍有效，请求可无感恢复；若 refreshToken 也
+    已吊销，保留原始 401 交给 open_upstream 的 session_dead 策略处理。
     """
     if config.ratelimit:
         await limiter(ctx, account.uid).wait_if_needed()
     # 可能刷新 token（同步网络）或等待凭据锁，必须让出事件循环给管理端。
     headers = await asyncio.to_thread(get_headers, ctx, account)
-    deadline = time.monotonic() + 10.0
-    while not ctx.pool.acquire_slot(account.uid):
-        if time.monotonic() >= deadline:
-            raise HTTPException(status_code=503, detail={"error": {
-                "message": "账号连接名额繁忙，请稍后重试", "type": "capacity_error"}})
-        await asyncio.sleep(0.05)
-    it = None
-    t_connect = time.monotonic()
-    try:
-        it = stream_upstream(headers, body).__aiter__()
-        first = await it.__anext__()   # 首次 anext 会真正发起上游请求；失败抛 UpstreamError
-    except StopAsyncIteration:
-        raise UpstreamError(502, b'{"error":{"message":"upstream returned an empty stream","type":"upstream_error"}}')
-    except httpx.HTTPError as e:
-        # 打点「真正建连」的耗时，供 open_upstream 判断是否值得同号快速重试（0.6.7）。
-        # 不含限速等待 / token 刷新 / 等并发名额的时间，避免慢等待误吞重试机会。
+    for refresh_attempt in (0, 1):
+        deadline = time.monotonic() + 10.0
+        while not ctx.pool.acquire_slot(account.uid):
+            if time.monotonic() >= deadline:
+                raise HTTPException(status_code=503, detail={"error": {
+                    "message": "账号连接名额繁忙，请稍后重试", "type": "capacity_error"}})
+            await asyncio.sleep(0.05)
+        it = None
+        t_connect = time.monotonic()
         try:
-            e.connect_elapsed = time.monotonic() - t_connect
-        except Exception:  # noqa: BLE001
-            pass
-        if it is not None:
-            await it.aclose()
-        raise
-    except BaseException:
-        if it is not None:
-            await it.aclose()
-        raise
-    finally:
-        ctx.pool.release_slot(account.uid)
-    return it, first
-
+            it = stream_upstream(headers, body).__aiter__()
+            first = await it.__anext__()   # 首次 anext 会真正发起上游请求；失败抛 UpstreamError
+            return it, first
+        except StopAsyncIteration:
+            raise UpstreamError(502, b'{"error":{"message":"upstream returned an empty stream","type":"upstream_error"}}')
+        except httpx.HTTPError as e:
+            # 打点「真正建连」的耗时，供 open_upstream 判断是否值得同号快速重试（0.6.7）。
+            # 不含限速等待 / token 刷新 / 等并发名额的时间，避免慢等待误吞重试机会。
+            try:
+                e.connect_elapsed = time.monotonic() - t_connect
+            except Exception:  # noqa: BLE001
+                pass
+            if it is not None:
+                await it.aclose()
+            raise
+        except UpstreamError as e:
+            if it is not None:
+                await it.aclose()
+            if refresh_attempt == 0 and e.status_code == 401:
+                failed_token = _bearer_token(headers)
+                ok = await asyncio.to_thread(account.mgr.refresh_after_unauthorized, failed_token)
+                if ok:
+                    try:
+                        headers = await asyncio.to_thread(account.mgr.get_headers)
+                    except Exception:  # noqa: BLE001  刷新后的读取失败按原 401 处理
+                        headers = None
+                    if headers is not None:
+                        logger.info("账号 %s 上游返回 401，已刷新登录态，重试一次",
+                                    account.uid[:8])
+                        continue
+            raise
+        except BaseException:
+            if it is not None:
+                await it.aclose()
+            raise
+        finally:
+            ctx.pool.release_slot(account.uid)
+    raise AssertionError("unreachable")
 
 def _note_transport_failure(ctx, account) -> None:
     """连接层失败只记一次连败（不立刻冷却）：连败到阈值才降权（P1-2 机制）。"""

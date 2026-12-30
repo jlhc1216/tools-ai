@@ -11,20 +11,21 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 版本 | 0.6.9 · schema v9 |
+| 版本 | 0.7.0 · schema v9 |
 | 源码 | [仓库目录](../workbuddy2api/) |
-| 源码包 | [下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.9/WorkBuddy2API-0.6.9-source.zip) |
+| 源码包 | [下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.7.0/WorkBuddy2API-0.7.0-source.zip) |
 | 部署 | [部署指南](../guides/WorkBuddy2API-部署指南.md) |
-| 历史版本 | [0.6.4 / 0.6.5 / 0.6.6 / 0.6.7 / 0.6.8 / 0.6.9](../workbuddy2api-历史版本.md) |
+| 历史版本 | [0.6.4 / 0.6.5 / 0.6.6 / 0.6.7 / 0.6.8 / 0.6.9 / 0.7.0](../workbuddy2api-历史版本.md) |
 | 参考项目 | [ecosystem 索引](../workbuddy2api/ecosystem/README.md) |
 
 
-## 0.6.9 改进重点
+## 0.7.0 改进重点
 
-- 回滚 0.6.7 的官方客户端指纹伪装：移除 OpenAI Node SDK `X-Stainless-*` 指纹头、`X-Agent-Purpose/Runtime`、`X-Department-Info`、`X-Conversation-ID`。
-- `X-Private-Data` 恢复固定 `false`；三个请求 ID 恢复共用同一个每请求 32 位 hex；`Accept` 恢复为常规值。
-- 保留 0.6.7 的连接稳定性（快速失败同号重试、自动换号、代理热更新）与 0.6.8 的签到假阳性修复。
-- 回归测试 614 项通过，无接口和数据库结构变更。
+- 上游返回 401 时先强制刷新一次 token，并用新 token 自动重试一次；并发请求只刷新一次。
+- 任意 401（含 APISIX HTML 401、`Session has been revoked`、12153）统一归类 `session_dead`，自动停用账号并记录原因。
+- 三协议流式/非流式不再把账号失效透传成 401，改为 503 `account_session_expired`，明确提示重新扫码登录。
+- 保持 0.6.9 回滚指纹伪装后的身份头，保留 0.6.7 连接稳定性与 0.6.8 签到修复。
+- 回归测试 623 项通过，无接口和数据库结构变更。
 
 > [!IMPORTANT]
-> 源码包不含 ecosystem 大目录；需要参考项目源码时直接浏览仓库内 ecosystem。API Key 只自己保管，不把真实 Key、登录态或数据库上传到公开仓库。
+> 如果上游返回 `refresh token revoked`，说明登录态已彻底失效，需要重新扫码登录；建议在网关自己的 WebUI 上单独扫码登录，不要把桌面客户端 auth 文件复制给网关后还让桌面端继续使用同一账号。

@@ -18,7 +18,7 @@ from ..adapters.anthropic import anthropic_request_to_chat, AnthropicStreamConve
 from ..adapters.responses import responses_request_to_chat, ResponsesStreamConverter
 from ..gateway import inference
 from ..gateway.attachments import extract_input_text
-from ..gateway.errors import conv_usage, err_anthropic, json_error, safe_err
+from ..gateway.errors import conv_usage, err_anthropic, json_error, public_error
 from ..gateway.sse import delta_parts, process_chat_sse, sanitize_chat_sse, with_keepalive
 from ..reasoning import estimate_tokens, parse_model_aliases
 from ..upstream import build_upstream_body, collect_upstream, UpstreamError
@@ -135,7 +135,8 @@ def register(app: FastAPI, ctx) -> None:
             # 等于把刚设的冷却清掉）。
             await log_usage("chat", model_name, account, t0, "error", f"HTTP {e.status_code}", input_content=input_text,
                       update_pool=False)
-            raise HTTPException(status_code=e.status_code, detail=safe_err(e.raw, e.status_code))
+            status, detail = public_error(e.status_code, e.raw, e.headers)
+            raise HTTPException(status_code=status, detail=detail)
         except httpx.HTTPError as e:
             account = getattr(e, "account", account)
             await log_usage("chat", model_name, account, t0, "error", str(e), input_content=input_text,
@@ -188,7 +189,8 @@ def register(app: FastAPI, ctx) -> None:
                     await log_usage("chat", model_name, account, t0, "error", f"HTTP {e.status_code}",
                                     usage=_usage, input_content=input_text, output_content="".join(_out_parts),
                                     reasoning_content="".join(_reason_parts), update_pool=False)
-                    yield f'data: {json_error(e.status_code, e.raw.decode("utf-8", "replace"))}\n\n'.encode()
+                    status, detail = public_error(e.status_code, e.raw, e.headers)
+                    yield f'data: {json_error(status, detail["error"]["message"])}\n\n'.encode()
                     yield b"data: [DONE]\n\n"
                 except Exception as e:
                     await log_usage("chat", model_name, account, t0, "error", str(e), usage=_usage,
@@ -231,7 +233,8 @@ def register(app: FastAPI, ctx) -> None:
             act = await asyncio.to_thread(inference.penalize, ctx, account, e.status_code, e.raw, e.headers, model_name)
             await log_usage("chat", model_name, account, t0, "error", f"HTTP {e.status_code}",
                       input_content=input_text, cooldown=act.cooldown, update_pool=False)
-            raise HTTPException(status_code=e.status_code, detail=safe_err(e.raw, e.status_code))
+            status, detail = public_error(e.status_code, e.raw, e.headers)
+            raise HTTPException(status_code=status, detail=detail)
         except httpx.HTTPError as e:
             account = getattr(e, "account", account)
             await log_usage("chat", model_name, account, t0, "error", str(e), input_content=input_text,
@@ -272,7 +275,8 @@ def register(app: FastAPI, ctx) -> None:
             # open_upstream 已罚过号 → 只记账（同 chat 流式路径的注释）
             await log_usage("anthropic", model_name, account, t0, "error", f"HTTP {e.status_code}",
                       input_content=input_text, update_pool=False)
-            raise HTTPException(status_code=e.status_code, detail=safe_err(e.raw, e.status_code))
+            status, detail = public_error(e.status_code, e.raw, e.headers)
+            raise HTTPException(status_code=status, detail=detail)
         except httpx.HTTPError as e:
             account = getattr(e, "account", account)
             await log_usage("anthropic", model_name, account, t0, "error", str(e), input_content=input_text,
@@ -314,13 +318,14 @@ def register(app: FastAPI, ctx) -> None:
                 raise
             except UpstreamError as e:
                 errored["flag"] = True
-                errored["status"] = e.status_code
-                errored["msg"] = str(e.raw.decode("utf-8", "replace"))
+                _status, _detail = public_error(e.status_code, e.raw, e.headers)
+                errored["status"], errored["detail"] = _status, _detail
+                errored["msg"] = _detail["error"]["message"]
                 # 流中途断开：不在 open_upstream 处置范围内 → 走分类表补罚
                 act = await asyncio.to_thread(inference.penalize, ctx, account, e.status_code, e.raw, e.headers, model_name)
                 await log_usage("anthropic", model_name, account, t0, "error", f"HTTP {e.status_code}",
                           input_content=input_text, cooldown=act.cooldown, update_pool=False)
-                yield err_anthropic(e.status_code, errored["msg"]).encode()
+                yield err_anthropic(errored["status"], errored["msg"]).encode()
             except Exception as e:  # noqa: BLE001
                 errored["flag"] = True
                 errored["status"] = 502
@@ -344,7 +349,7 @@ def register(app: FastAPI, ctx) -> None:
             pass
         if errored["flag"]:
             raise HTTPException(status_code=errored["status"] or 502,
-                                detail={"error": {"message": errored["msg"], "type": "upstream_error"}})
+                                detail=errored.get("detail") or {"error": {"message": errored["msg"], "type": "upstream_error"}})
         return JSONResponse(content=converter.get_nonstream_response())
 
     @app.post("/v1/responses")
@@ -379,7 +384,8 @@ def register(app: FastAPI, ctx) -> None:
             # open_upstream 已罚过号 → 只记账（同 chat 流式路径的注释）
             await log_usage("responses", model_name, account, t0, "error", f"HTTP {e.status_code}",
                       input_content=input_text, update_pool=False)
-            raise HTTPException(status_code=e.status_code, detail=safe_err(e.raw, e.status_code))
+            status, detail = public_error(e.status_code, e.raw, e.headers)
+            raise HTTPException(status_code=status, detail=detail)
         except httpx.HTTPError as e:
             account = getattr(e, "account", account)
             await log_usage("responses", model_name, account, t0, "error", str(e), input_content=input_text,
@@ -422,13 +428,14 @@ def register(app: FastAPI, ctx) -> None:
                 raise
             except UpstreamError as e:
                 errored["flag"] = True
-                errored["status"] = e.status_code
-                errored["msg"] = str(e.raw.decode("utf-8", "replace"))
+                _status, _detail = public_error(e.status_code, e.raw, e.headers)
+                errored["status"], errored["detail"] = _status, _detail
+                errored["msg"] = _detail["error"]["message"]
                 # 流中途断开：不在 open_upstream 处置范围内 → 走分类表补罚
                 act = await asyncio.to_thread(inference.penalize, ctx, account, e.status_code, e.raw, e.headers, model_name)
                 await log_usage("responses", model_name, account, t0, "error", f"HTTP {e.status_code}",
                           input_content=input_text, cooldown=act.cooldown, update_pool=False)
-                yield f'data: {json_error(e.status_code, errored["msg"])}\n\n'.encode()
+                yield f'data: {json_error(errored["status"], errored["msg"])}\n\n'.encode()
                 yield b"data: [DONE]\n\n"
             except Exception as e:  # noqa: BLE001
                 errored["flag"] = True
@@ -453,5 +460,5 @@ def register(app: FastAPI, ctx) -> None:
             pass
         if errored["flag"]:
             raise HTTPException(status_code=errored["status"] or 502,
-                                detail={"error": {"message": errored["msg"], "type": "upstream_error"}})
+                                detail=errored.get("detail") or {"error": {"message": errored["msg"], "type": "upstream_error"}})
         return JSONResponse(content=converter.get_nonstream_response())
