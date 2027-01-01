@@ -271,7 +271,7 @@ class Scheduler:
         注意口径：这是"**本网关**今天替他签过没有"，不是"账号今天签到没有"。
         界面展示请用 `checkin_snapshot()`（优先上游真值）。
         """
-        today = billing.checkin_today()
+        today = datetime.now().strftime("%Y-%m-%d")
         if not self.db:
             return set()
         try:
@@ -291,7 +291,7 @@ class Scheduler:
         if not ts:
             return False
         try:
-            return datetime.fromtimestamp(ts, billing._CST).strftime("%Y-%m-%d") == today
+            return datetime.fromtimestamp(ts).strftime("%Y-%m-%d") == today
         except (OSError, OverflowError, ValueError):
             return False
 
@@ -302,7 +302,7 @@ class Scheduler:
         返回 {uid: {today, active, synced_at, source}}，source ∈ {"upstream","local"}。
         `active` 为 None 表示"本期活动是否开启"未知（未同步/已过期）。
         """
-        today = billing.checkin_today()
+        today = datetime.now().strftime("%Y-%m-%d")
         local = self.checked_in_today()
         out: dict[str, dict] = {}
         for acc in self.pool.accounts:
@@ -372,7 +372,7 @@ class Scheduler:
         补齐（否则刚添加的账号、或跨零点后，要等下一轮定时刷新界面才准）。
         only_stale=False 全量重查：供定期刷新，以便及时看到用户在官方客户端签到。
         """
-        today = billing.checkin_today()
+        today = datetime.now().strftime("%Y-%m-%d")
         for acc in list(self.pool.accounts):  # 快照遍历：管理端点可能并发增删账号
             if only_stale and self._checkin_status_fresh(acc, today):
                 continue
@@ -385,76 +385,41 @@ class Scheduler:
             except Exception as e:  # noqa: BLE001
                 logger.warning("签到状态查询失败 %s: %s", acc.uid, e)
 
-    # 签到写入后二次查询的等待节奏（秒）：首次立即查，未落账再等 1.5s / 3s。
-    # 测试通过覆盖为 (0,) 避免真实等待。
-    _checkin_confirm_delays: tuple[float, ...] = (0.0, 1.5, 3.0)
-
-    async def _confirm_checkin(self, acc) -> tuple[bool, bool]:
-        """签到写入后二次查询上游状态，返回 (今日已签, 活动未开启)。
-
-        不能相信 daily-checkin 的响应本身：HTTP 200 / code 0 只代表请求被接受，
-        上游状态可能因结算延迟或日界切换还没落账。只有 checkin-activity-status
-        确认今天已签（`fetch_checkin_status` 已用 checkin_dates 复核）才返回 True。
-        查询期间顺手把最新上游状态写回账号池与 DB，界面无需等下一轮刷新。
-        """
-        for delay in self._checkin_confirm_delays:
-            if delay:
-                await asyncio.sleep(delay)
-            try:
-                st = await billing.fetch_checkin_status(acc.mgr)
-            except Exception as e:  # noqa: BLE001
-                logger.warning("签到复核查询失败 %s: %s", acc.uid, e)
-                continue
-            ts = time.time()
-            self.pool.set_checkin_status(acc.uid, st["today_checked_in"], st["active"], ts)
-            if self.db:
-                await asyncio.to_thread(self.db.set_checkin_status, acc.uid,
-                                         st["today_checked_in"], st["active"], ts)
-            if st["active"] is False:
-                return False, True
-            if st["today_checked_in"]:
-                return True, False
-        return False, False
-
-    async def do_checkin(self, skip: set[str] | None = None, force: bool = False):
+    async def do_checkin(self, skip: set[str] | None = None):
         """执行签到。skip 显式给出时按它跳过；否则自行判定。
 
-        跳过判定**优先用上游真值**（`acc.checkin_today`，且必须是今天 CST 同步过的），
-        上游未知时才回落本地记账。
+        跳过判定**优先用上游真值**（`acc.checkin_today`，且必须是今天同步过的），
+        上游未知时才回落本地记账。为什么必须改：本地记账只知道"我们替他签过没有"，
+        于是用户在官方客户端自己签到后我们会白打一次上游；反过来我们从没签过时
+        又会把"未签到"报给用户（即使上游其实是已签到）。
 
-        防假阳性（0.6.8）：
-          - `force=False` 时，状态新鲜且 today=true 的账号跳过；`force=True`（手动
-            签到）则重新查询状态并真正打一次 daily-checkin —— 幂等接口，真已签
-            会返回"已签到"，但不会再被陈旧缓存挡住。
-          - daily-checkin 返回成功/已签到后，必须由 `_confirm_checkin` 二次查询
-            确认上游今天确实已签，才写 `last_checkin_date` 和 `checkin_today=True`。
-            确认不了时返回 `pending=True`（不算成功也不算失败），交给调度器稍后重试，
-            绝不把"请求已接受"或"昨日残留的已签到"显示成今天的已签到。
-
-        结果里可能带这些互斥标记：
-          already  —— 今日已签到（已复核）
+        结果里可能带三个互斥标记：
+          already  —— 今日已签到（跳过，非失败）
           inactive —— 签到活动本期未开启（跳过，非失败，**不该重试**）
-          pending  —— 已发起签到但上游状态尚未确认（可重试，不落本地账）
         """
-        today = billing.checkin_today()
+        today = datetime.now().strftime("%Y-%m-%d")
         if skip is None:
-            # 先补齐上游签到状态再判断；force（手动）时强制重查，避免陈旧缓存把
-            # 用户挡在"已签到"上、根本没发签到请求。
-            await self.sync_checkin_status(only_stale=not force)
+            # 先补齐上游签到状态再判断。start() 里 _run 任务与首轮 refresh_credits
+            # 是**并发**的，do_checkin 可能抢在同步之前跑 —— 那样会拿陈旧的本地记账
+            # 做判断，对"活动未开启"的账号白打一次上游、还被误报成签到失败。
+            # only_stale=True：状态新鲜时零上游请求。
+            await self.sync_checkin_status(only_stale=True)
         local_skip = self.checked_in_today()
         results = []
         for acc in list(self.pool.accounts):  # 快照遍历：管理端点可能并发增删账号
             if skip is None:
                 fresh = self._checkin_status_fresh(acc, today)
-                if fresh and acc.checkin_active is False:
-                    logger.info("签到跳过 %s（签到活动未开启）", acc.uid)
-                    results.append((acc.uid, {"ok": False, "message": "签到活动未开启", "inactive": True}))
-                    continue
-                if fresh and acc.checkin_today and not force:
+                if fresh and acc.checkin_today:
                     logger.info("签到跳过 %s（上游显示今日已签到）", acc.uid)
                     results.append((acc.uid, {"ok": False, "message": "今日已签到", "already": True}))
                     continue
-                if not fresh and acc.uid in local_skip and not force:
+                if fresh and acc.checkin_active is False:
+                    # 活动没开，签不了。归为"跳过"而不是"失败"，
+                    # 否则 _run 会当成失败每 2 小时重试 3 次，纯属白打上游。
+                    logger.info("签到跳过 %s（签到活动未开启）", acc.uid)
+                    results.append((acc.uid, {"ok": False, "message": "签到活动未开启", "inactive": True}))
+                    continue
+                if not fresh and acc.uid in local_skip:
                     logger.info("签到跳过 %s（本地记账显示今日已签到）", acc.uid)
                     results.append((acc.uid, {"ok": False, "message": "今日已签到", "already": True}))
                     continue
@@ -464,26 +429,19 @@ class Scheduler:
                 continue
             try:
                 res = await billing.daily_checkin(acc.mgr)
-                logger.info("签到 %s: %s", acc.uid, res)
-                if res.get("ok") or res.get("already"):
-                    confirmed, inactive = await self._confirm_checkin(acc)
-                    if inactive:
-                        res = {"ok": False, "message": "签到活动未开启", "inactive": True}
-                    elif confirmed:
-                        # 只有上游状态复核确认今天已签才落账，而不是仅凭
-                        # daily-checkin 的响应就当成功。
-                        if self.db:
-                            await asyncio.to_thread(self.db.set_checkin_date, acc.uid, today)
-                        ts = time.time()
-                        active = acc.checkin_active if acc.checkin_active is not None else True
-                        self.pool.set_checkin_status(acc.uid, True, active, ts)
-                        if self.db:
-                            await asyncio.to_thread(self.db.set_checkin_status, acc.uid, True, active, ts)
-                        res = {**res, "confirmed": True}
-                    else:
-                        res = {"ok": False, "pending": True,
-                               "message": "签到请求已受理，等待上游确认今日状态"}
                 results.append((acc.uid, res))
+                logger.info("签到 %s: %s", acc.uid, res)
+                # 只有上游确认"成功"或"已签到"才落账。
+                # 之前是无条件写 —— 上游报错（例如"活动未开启"）也会被记成
+                # "今日已签到"，界面出现假阳性，且第二天才自愈。
+                if res.get("ok") or res.get("already"):
+                    if self.db:
+                        await asyncio.to_thread(self.db.set_checkin_date, acc.uid, today)
+                    # 顺手把上游状态刷新成"今天已签"，界面立刻正确，无需等下一轮同步
+                    active = acc.checkin_active if acc.checkin_active is not None else True
+                    self.pool.set_checkin_status(acc.uid, True, active, time.time())
+                    if self.db:
+                        await asyncio.to_thread(self.db.set_checkin_status, acc.uid, True, active, time.time())
             except Exception as e:  # noqa: BLE001
                 logger.warning("签到失败 %s: %s", acc.uid, e)
                 results.append((acc.uid, {"ok": False, "message": str(e)}))
@@ -1264,21 +1222,17 @@ class Scheduler:
         while self._running:
             now = datetime.now()
             today = now.strftime("%Y-%m-%d")
-            # 签到用 CST 自然日与小时：部署机时区可能是 UTC，直接拿 datetime.now()
-            # 会让"今天"和签到窗口整体偏 8 小时（跨零点时把昨天当今天，或下午才签到）。
-            checkin_now = datetime.now(billing._CST)
-            checkin_day = checkin_now.strftime("%Y-%m-%d")
             hours = self._checkin_hours()
             # 每日签到：追赶语义——只要已过当天最早的签到点且今天未签就执行，
             # 服务在签到窗口之后才启动（本机开发常态）也能补上当天签到；
             # do_checkin 内部按 DB 记录跳过已签账号。
-            # 失败重试：存在失败/待上游确认时每 2 小时复核一次，最多 3 次
-            if checkin_now.hour >= min(hours) and self._last_checkin_date != checkin_day and checkin_now.timestamp() >= self._checkin_retry_at:
+            # 失败重试：存在失败时每 2 小时补签一次，最多 3 次，避免当天积分白丢
+            if now.hour >= min(hours) and self._last_checkin_date != today and now.timestamp() >= self._checkin_retry_at:
                 failed: list[str] = []
                 try:
                     results = await self.do_checkin()
                     # inactive（活动未开启）不算失败：重试多少次都签不上，
-                    # 计进 failed 只会白打上游 3 轮。pending（状态未确认）要重试。
+                    # 计进 failed 只会白打上游 3 轮
                     failed = [uid for uid, r in results
                               if not r.get("ok") and not r.get("already") and not r.get("inactive")]
                 except Exception as e:  # noqa: BLE001
@@ -1289,14 +1243,14 @@ class Scheduler:
                     if self._checkin_fail_count >= 3:
                         logger.warning("签到连续失败 %d 次（%s），今天不再重试",
                                        self._checkin_fail_count, "、".join(failed))
-                        self._last_checkin_date = checkin_day  # 放弃今天，明天重来
+                        self._last_checkin_date = today  # 放弃今天，明天重来
                     else:
-                        self._checkin_retry_at = checkin_now.timestamp() + 7200
+                        self._checkin_retry_at = now.timestamp() + 7200
                         logger.warning("签到有失败（%s），%.1f 小时后重试（第 %d/3 次）",
                                        "、".join(failed), 2.0, self._checkin_fail_count)
                 else:
                     self._checkin_fail_count = 0
-                    self._last_checkin_date = checkin_day
+                    self._last_checkin_date = today
             # 每周全量备份（每天 3 点检查，距上次 ≥7 天才执行；错过窗口会自动补上）
             if now.hour == 3 and self._backup_due(now):
                 try:

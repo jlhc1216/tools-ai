@@ -25,8 +25,7 @@ class AccountRateLimiter:
             wait = self.min_interval - (now - self._last)
             if wait > 0:
                 # 加抖动
-                # 抖动只向上加，绝不把间隔压到 min_interval 以下（压短间隔=更容易触发上游风控）
-                wait += random.uniform(0, self.jitter)
+                wait += random.uniform(-self.jitter, self.jitter)
                 wait = max(wait, 0.1)
             else:
                 wait = 0.0
@@ -50,8 +49,7 @@ class AsyncAccountRateLimiter:
             now = time.time()
             wait = self.min_interval - (now - self._last)
             if wait > 0:
-                # 抖动只向上加，绝不把间隔压到 min_interval 以下（压短间隔=更容易触发上游风控）
-                wait += random.uniform(0, self.jitter)
+                wait += random.uniform(-self.jitter, self.jitter)
                 wait = max(wait, 0.1)
             else:
                 wait = 0.0

@@ -1,6 +1,6 @@
 # WorkBuddy2API
 
-当前版本 **0.7.0 / schema v9**。本版强化登录态稳定性：上游返回 401 时先强制刷新一次 token 并自动重试一次；任意 401（含网关 HTML 401）统一按登录态失效处理，自动停用该账号并记录原因；对外不再透传误导性的 401，而是返回 503 `account_session_expired` 并明确提示到管理页重新扫码登录。见 [0.7.0 发布说明](docs/发布说明-0.7.0.md)；[0.6.9 发布说明](docs/发布说明-0.6.9.md)；[0.6.8 发布说明](docs/发布说明-0.6.8.md)；此前版本见 [0.6.6 发布说明](docs/发布说明-0.6.6.md) 与 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
+当前版本 **0.6.4 / schema v8**。修复设置 `ADMIN_TOKEN` 后局域网访问仍被 Host 校验拦截的问题，Compose 自动透传 Token，兼容 IPv6 回环访问。升级与验证见 [0.6.4 发布说明](docs/发布说明-0.6.4.md)。模型目录合并与区域修复见 [模型目录修复说明](docs/模型目录修复-0.6.3.md)。
 
 > 单用户专属的 WorkBuddy API 网关：把腾讯 WorkBuddy / CodeBuddy 额度封装为标准 **OpenAI Chat + Responses + Anthropic Messages 三协议 API**，附带 **SQLite 记录** 与 **Vue3 管理 WebUI**。
 
@@ -230,22 +230,22 @@ Workbuddy2API/
 
 ## 参考项目
 
-本项目综合借鉴了以下开源项目（源码已归档于本仓库 [`ecosystem/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem) 目录，见 [`ecosystem/README.md`](./ecosystem/README.md)）：
+本项目综合借鉴了以下开源项目（均已归档于本仓库 `ReferenceProject/`）：
 
 | 项目 | GitHub |
 |---|---|
-| Buddy2api | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/Buddy2api](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/Buddy2api) |
-| cli2api | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/cli2api](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/cli2api) |
-| codebuddy-workbuddy-checkin | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy-workbuddy-checkin](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy-workbuddy-checkin) |
-| codebuddy2api | 原仓库已删除（404），未收录 |
-| codebuddy2openai | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy2openai](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/codebuddy2openai) |
-| dsh-llm-workbuddy | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/dsh-llm-workbuddy](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/dsh-llm-workbuddy) |
-| workbuddy-account-hub | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-account-hub](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-account-hub) |
-| workbuddy-daily-checkin | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-daily-checkin](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy-daily-checkin) |
-| workbuddy2api (hawklithm) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-hawklithm](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-hawklithm) |
-| workbuddy2api (Sliverkiss) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-sliverkiss](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-sliverkiss) |
-| WorkBuddy2API (Tom6814) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-tom6814](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-tom6814) |
-| WorkBuddy2Api (XYW110) | [https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-xyw110](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/workbuddy2api-xyw110) |
+| Buddy2api | https://github.com/wicm84266964/Buddy2api |
+| cli2api | https://github.com/caigee-cmd/cli2api |
+| codebuddy-workbuddy-checkin | https://github.com/olaycc37-cyber/codebuddy-workbuddy-checkin |
+| codebuddy2api | https://github.com/ShouZhuo0413/codebuddy2api |
+| codebuddy2openai | https://github.com/HanHan666666/codebuddy2openai |
+| dsh-llm-workbuddy | https://github.com/Axiaohungry/dsh-llm-workbuddy |
+| workbuddy-account-hub | https://github.com/xmgzxmgz/workbuddy-account-hub |
+| workbuddy-daily-checkin | https://github.com/baokun-l/workbuddy-daily-checkin |
+| workbuddy2api (hawklithm) | https://github.com/hawklithm/workbuddy2api |
+| workbuddy2api (Sliverkiss) | https://github.com/Sliverkiss/workbuddy2api |
+| WorkBuddy2API (Tom6814) | https://github.com/Tom6814/WorkBuddy2API |
+| WorkBuddy2Api (XYW110) | https://github.com/XYW110/WorkBuddy2Api |
 
 ## 免责声明
 

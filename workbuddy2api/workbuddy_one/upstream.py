@@ -10,7 +10,6 @@ host 按账号区域选择（国内版 copilot.tencent.com / 国际版 www.workb
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from typing import AsyncIterator
@@ -36,45 +35,18 @@ PASSTHROUGH_BODY_KEYS = {
 # 代理与 trust_env 策略统一走 net.py（默认直连；需要代理时由 config.proxy 显式指定）。
 # 每个 stream/请求各自独立使用，互不阻塞；单进程内并发安全。
 _client: httpx.AsyncClient | None = None
-# 创建 _client 时生效的代理串；和 config.proxy_effective 不一致就重建（0.6.7）。
-# WebUI 里改 PROXY 即时落 config._overrides，但共享客户端不会自己重建——以前只能
-# 重启进程，改完代理后请求仍走旧代理（表现为「改了代理还是连不上/还是走旧线路」）。
-_client_proxy: str | None = None
-# 旧客户端退役宽限期：等可能仍在读流的长请求结束再关连接池，避免截断进行中的流。
-_CLIENT_RETIRE_GRACE_SECONDS = 300.0
-
-
-async def _retire_client(client: httpx.AsyncClient) -> None:
-    """宽限期后关闭被替换下来的旧客户端（失败静默）。"""
-    try:
-        await asyncio.sleep(_CLIENT_RETIRE_GRACE_SECONDS)
-        await client.aclose()
-    except Exception:  # noqa: BLE001
-        pass
 
 
 def _get_client() -> httpx.AsyncClient:
-    global _client, _client_proxy
-    proxy = config.proxy_effective
-    if _client is not None and not _client.is_closed and _client_proxy != proxy:
-        # 代理配置在 WebUI 里改过了：旧连接池仍绑着旧代理，换新客户端才能即时生效。
-        old, _client, _client_proxy = _client, None, None
-        try:
-            asyncio.get_running_loop().create_task(_retire_client(old))
-        except RuntimeError:
-            pass  # 同步上下文（如单测直接调）：旧客户端交给 GC
+    global _client
     if _client is None or _client.is_closed:
         # 细粒度超时：聊天流式**必须**把 read 放大（模型思考/长回答期间没有字节），
         # 但 connect 要短——上游不可达时不该干等 5 分钟才失败。
         # 传单个数字（如 timeout=300）会让 connect 也变成 300，正是要避免的。
         _client = net.async_client(
             timeout=httpx.Timeout(connect=10.0, read=300.0, write=30.0, pool=10.0),
-            # keepalive_expiry 显式给 60s：不写时 httpx 默认 5s，流结束后隔几秒的
-            # 下一轮对话就会丢掉复用连接、重新握手，首字延迟白涨一截。
-            limits=httpx.Limits(max_connections=50, max_keepalive_connections=20,
-                                keepalive_expiry=60.0),
+            limits=httpx.Limits(max_connections=50, max_keepalive_connections=20),
         )
-        _client_proxy = proxy
     return _client
 
 

@@ -154,10 +154,9 @@ def register(app: FastAPI, ctx) -> None:
 
     @app.post("/admin/checkin")
     async def admin_checkin():
-        # 手动签到 force=True：先重查上游状态，且不因缓存"今日已签到"直接跳过。
-        # daily-checkin 本身幂等（真已签会返回已签到），这样即使界面状态陈旧，
-        # 用户点一下也能真正尝试并把状态纠正回来。skipped 仍与界面同一口径。
-        results = await scheduler.do_checkin(force=True)
+        # 已签到 / 活动未开启的账号由 do_checkin 自行跳过（按上游真值优先判定），
+        # 避免重复请求上游。skipped 直接由结果反推，保证与界面显示同一口径。
+        results = await scheduler.do_checkin()
         return {
             "ok": True,
             "results": [{"uid": u, **r} for u, r in results],

@@ -990,8 +990,8 @@ class TestUsageContent(unittest.TestCase):
 
 
 def _today() -> str:
-    from workbuddy_one import billing
-    return billing.checkin_today()
+    from datetime import datetime
+    return datetime.now().strftime("%Y-%m-%d")
 
 
 class _FakeDB:
@@ -1058,75 +1058,16 @@ class TestCheckinStatusParsing(unittest.IsolatedAsyncioTestCase):
     async def test_parses_normalized_fields(self):
         from unittest import mock
         from workbuddy_one import billing
-        from datetime import datetime, timedelta
-        today = billing.checkin_today()
-        yesterday = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
         payload = {"code": 0, "msg": "OK", "data": {
             "active": True, "today_checked_in": True, "streak_days": 4,
-            "checkin_dates": [today, yesterday], "total_credits": 400,
+            "checkin_dates": ["2026-09-21", "2026-09-20"], "total_credits": 400,
         }}
         with mock.patch.object(billing, "_post_json", mock.AsyncMock(return_value=payload)):
             st = await billing.fetch_checkin_status(object())
         self.assertEqual(st, {
             "active": True, "today_checked_in": True, "streak_days": 4,
-            "checkin_dates": [today, yesterday], "total_credits": 400.0,
+            "checkin_dates": ["2026-09-21", "2026-09-20"], "total_credits": 400.0,
         })
-
-    async def test_dates_override_stale_today_flag(self):
-        """日界残留：today_checked_in=true 但 checkin_dates 没有今天 → 必须判未签。
-
-        否则界面显示「已签到」、调度器跳过，用户当天真正签到被漏掉。
-        """
-        from datetime import datetime, timedelta
-        from unittest import mock
-        from workbuddy_one import billing
-        today = billing.checkin_today()
-        yesterday = (datetime.strptime(today, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
-        payload = {"code": 0, "data": {
-            "active": True, "today_checked_in": True, "streak_days": 6,
-            "checkin_dates": [yesterday], "total_credits": 600,
-        }}
-        with mock.patch.object(billing, "_post_json", mock.AsyncMock(return_value=payload)):
-            st = await billing.fetch_checkin_status(object())
-        self.assertTrue(st["active"])
-        self.assertFalse(st["today_checked_in"])
-
-    async def test_dates_include_today_even_if_flag_false(self):
-        """反向不一致：日期列表已含今天 → 以日期为准判已签（防漏记后重复尝试）。"""
-        from unittest import mock
-        from workbuddy_one import billing
-        today = billing.checkin_today()
-        payload = {"code": 0, "data": {
-            "active": True, "today_checked_in": False, "streak_days": 1,
-            "checkin_dates": [today], "total_credits": 100,
-        }}
-        with mock.patch.object(billing, "_post_json", mock.AsyncMock(return_value=payload)):
-            st = await billing.fetch_checkin_status(object())
-        self.assertTrue(st["today_checked_in"])
-
-    async def test_short_mm_dd_dates_are_recognized(self):
-        from unittest import mock
-        from workbuddy_one import billing
-        today = billing.checkin_today()
-        mmdd = today[5:]
-        payload = {"code": 0, "data": {
-            "active": True, "today_checked_in": True, "streak_days": 2,
-            "checkin_dates": [mmdd], "total_credits": 200,
-        }}
-        with mock.patch.object(billing, "_post_json", mock.AsyncMock(return_value=payload)):
-            st = await billing.fetch_checkin_status(object())
-        self.assertTrue(st["today_checked_in"])
-
-    async def test_empty_dates_fall_back_to_boolean(self):
-        from unittest import mock
-        from workbuddy_one import billing
-        payload = {"code": 0, "data": {
-            "active": True, "today_checked_in": True, "streak_days": 1,
-            "checkin_dates": [], "total_credits": 100,
-        }}
-        with mock.patch.object(billing, "_post_json", mock.AsyncMock(return_value=payload)):
-            st = await billing.fetch_checkin_status(object())
-        self.assertTrue(st["today_checked_in"])
 
     async def test_inactive_activity_shape(self):
         """国际版实测形态：活动未开启时 active=False 且 today_checked_in 恒 False。
@@ -1188,34 +1129,19 @@ class TestCheckinSnapshot(unittest.TestCase):
         self.assertEqual(sched.checkin_snapshot()["a"],
                          {"today": False, "active": None, "synced_at": None, "source": "local"})
 
-    def test_freshness_uses_cst_boundary_not_host_timezone(self):
-        """UTC 16:30 = CST 次日 00:30，应算作 CST 今天同步的状态。"""
-        from datetime import datetime, timezone
-        ts = datetime(2026, 12, 28, 16, 30, tzinfo=timezone.utc).timestamp()
-        acc = _FakeAcc("a", today=True, active=True, synced=ts)
-        from workbuddy_one.scheduler import Scheduler
-        self.assertTrue(Scheduler._checkin_status_fresh(acc, "2026-12-29"))
-        self.assertFalse(Scheduler._checkin_status_fresh(acc, "2026-12-28"))
-
 
 class TestDoCheckinUsesUpstream(unittest.IsolatedAsyncioTestCase):
     """do_checkin 的跳过与落账口径。"""
 
-    async def _run(self, acc, daily_result, dates=None, status_result=None, force=False):
+    async def _run(self, acc, daily_result, dates=None):
         from unittest import mock
         from workbuddy_one import billing
         sched, db = _sched([acc], dates=dates)
-        sched._checkin_confirm_delays = (0,)
-        if status_result is None:
-            status_result = {"active": True, "today_checked_in": True, "streak_days": 1,
-                             "checkin_dates": [_today()], "total_credits": 100}
         with mock.patch.object(billing, "daily_checkin",
                                mock.AsyncMock(return_value=daily_result)), \
-                mock.patch.object(billing, "fetch_checkin_status",
-                                  mock.AsyncMock(return_value=status_result)) as fetch_status, \
                 mock.patch.object(sched, "sync_checkin_status", mock.AsyncMock()), \
                 mock.patch.object(sched, "refresh_credits", mock.AsyncMock()):
-            results = await sched.do_checkin(force=force)
+            results = await sched.do_checkin()
         return results, db
 
     async def test_syncs_upstream_status_before_deciding(self):
@@ -1274,60 +1200,11 @@ class TestDoCheckinUsesUpstream(unittest.IsolatedAsyncioTestCase):
         acc = _FakeAcc("a")
         results, db = await self._run(acc, {"ok": False, "message": "已签到", "already": True})
         self.assertEqual(db.dates.get("a"), _today())
-        self.assertEqual(results[0][1], {"ok": False, "message": "已签到", "already": True, "confirmed": True})
-
-    async def test_already_without_confirmation_is_pending_not_already(self):
-        """回归：daily-checkin 回「已签到」但状态接口不认 → 不能显示已签到/落账。"""
-        acc = _FakeAcc("a")
-        status = {"active": True, "today_checked_in": False, "streak_days": 1,
-                  "checkin_dates": [_today()], "total_credits": 100}
-        results, db = await self._run(
-            acc, {"ok": False, "message": "今日已签到", "already": True}, status_result=status)
-        r = results[0][1]
-        self.assertTrue(r.get("pending"))
-        self.assertFalse(r.get("already"))
-        self.assertFalse(r.get("ok"))
-        self.assertNotIn("a", db.dates)
-        self.assertFalse(acc.checkin_today)
-
-    async def test_claim_ok_but_unconfirmed_is_pending_not_success(self):
-        """回归：签到请求 HTTP 成功 ≠ 签到成功，必须二次查询确认才落账。"""
-        acc = _FakeAcc("a")
-        status = {"active": True, "today_checked_in": False, "streak_days": 0,
-                  "checkin_dates": [], "total_credits": 100}
-        results, db = await self._run(acc, {"ok": True, "message": "签到成功"}, status_result=status)
-        r = results[0][1]
-        self.assertTrue(r.get("pending"))
-        self.assertFalse(r.get("ok"))
-        self.assertNotIn("a", db.dates)
-
-    async def test_manual_force_bypasses_cached_checked(self):
-        """手动签到不能被陈旧缓存挡住：强制重查并真正调用一次 daily-checkin。"""
-        import time
-        from unittest import mock
-        from workbuddy_one import billing
-        acc = _FakeAcc("a", today=True, active=True, synced=time.time())
-        sched, db = _sched([acc])
-        sched._checkin_confirm_delays = (0,)
-        daily = mock.AsyncMock(return_value={"ok": False, "message": "今日已签到", "already": True})
-        status = {"active": True, "today_checked_in": True, "streak_days": 3,
-                  "checkin_dates": [_today()], "total_credits": 300}
-        with mock.patch.object(billing, "daily_checkin", daily), \
-                mock.patch.object(billing, "fetch_checkin_status", mock.AsyncMock(return_value=status)), \
-                mock.patch.object(sched, "sync_checkin_status", mock.AsyncMock()) as sync, \
-                mock.patch.object(sched, "refresh_credits", mock.AsyncMock()):
-            results = await sched.do_checkin(force=True)
-        daily.assert_awaited_once()
-        sync.assert_awaited_once_with(only_stale=False)
-        self.assertTrue(results[0][1].get("already"))
-        self.assertEqual(db.dates.get("a"), _today())
 
     async def test_success_records_and_marks_upstream_true(self):
         acc = _FakeAcc("a")
         results, db = await self._run(acc, {"ok": True, "message": "签到成功"})
         self.assertEqual(db.dates.get("a"), _today())
-        self.assertTrue(results[0][1].get("ok"))
-        self.assertTrue(results[0][1].get("confirmed"))
         self.assertTrue(acc.checkin_today)          # 池内状态顺手刷新
         self.assertTrue(db.status["a"][0])          # 也落了库
 

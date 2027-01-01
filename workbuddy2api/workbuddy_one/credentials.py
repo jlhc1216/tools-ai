@@ -205,28 +205,6 @@ class CredentialManager:
             s = self._session()
             return self._build_headers_from(s.get("auth") or {}, s.get("account") or {})
 
-    def refresh_after_unauthorized(self, failed_access_token: str | None = None) -> bool:
-        """上游返回 401 后强制刷新一次登录态，成功返回 True。
-
-        - 同一把锁串行化：若排队期间已被别的请求刷新过（当前 token 已不同于失败
-          时的 token），不再重复刷新，直接返回 True；
-        - 刷新失败（refreshToken 也已吊销等）返回 False，不抛出：调用方保留原始
-          401，由错误分类表按 session_dead 自动禁用该账号并提示重新登录。
-        """
-        with self._lock:
-            try:
-                self._ensure_decrypted()
-                s = self._session()
-                auth = s.get("auth") or {}
-                current = auth.get("accessToken")
-                if failed_access_token and isinstance(current, str) and current != failed_access_token:
-                    return True
-                self._refresh()
-                return True
-            except Exception as e:  # noqa: BLE001
-                logger.info("401 后刷新登录态失败（%s）：%s", self.path.name, str(e)[:200])
-                return False
-
     def keepalive(self) -> bool:
         """强制刷新 token（保活用）。成功返回 True；session 失效等失败返回 False。"""
         with self._lock:

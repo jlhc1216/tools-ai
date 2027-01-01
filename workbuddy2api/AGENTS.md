@@ -3,7 +3,7 @@
 > 本文件面向 AI 编码代理，读完即可安全地修改本项目。
 > **当前待修复问题清单：[CODE_REVIEW_TODO.md](./CODE_REVIEW_TODO.md)**（P0–P3 分级，含位置、修复方案、验收标准——优先按它干活）。
 > 人类向文档：`README.md` / `README_EN.md`。
-> 当前 0.7.0 / schema v9，623 项测试；0.7.0 登录态稳定性修复（401 强制刷新 token 重试一次、任意 401 归类 session_dead 自动停用、对外映射 503 `account_session_expired` 并提示重新扫码登录）见 `docs/发布说明-0.7.0.md`；0.6.9 回滚 0.6.7 官方客户端指纹伪装（移除 SDK 指纹头、会话 id 对齐、按账号类型 `X-Private-Data`）见 `docs/发布说明-0.6.9.md`；0.6.8 签到修复见 `docs/发布说明-0.6.8.md`；0.6.7 连接稳定性（快速失败同号重试 + 自动换号 + 代理热更新）见 `docs/发布说明-0.6.7.md`；0.6.6 性能优化见 `docs/发布说明-0.6.6.md`；0.6.5 修复见 `docs/发布说明-0.6.5.md`。模型目录严格同区域获取，并合并插件目录与 `/v3/config` 客户端 CLI 白名单，见 `docs/模型目录修复-0.6.3.md`。
+> 当前 0.6.4 / schema v8，574 项测试。ADMIN_TOKEN 局域网访问与 Compose 透传修复见 `docs/发布说明-0.6.4.md`。模型目录严格同区域获取，并合并插件目录与 `/v3/config` 客户端 CLI 白名单，见 `docs/模型目录修复-0.6.3.md`。此前发布行为与验收见 `docs/发布说明-0.6.2.md`。推理与管理并发、低价选号规则见 `docs/并发响应与低价路由修复-2026-10-02.md`；下方旧轮次记录中的成本分层及尚未合并客户端目录的描述是历史行为。实测免费优先属于待决策策略。
 
 ---
 
@@ -42,7 +42,7 @@ _log_usage()  # 完整输入/输出/思考链入库（刻意全量保留，见 �
 |---|---|
 | 后端 | Python 3.11+，FastAPI + uvicorn，httpx（全部 `trust_env=False` 绕代理），标准库 sqlite3 |
 | 前端 | Vue 3 + TypeScript + Vite，Ant Design Vue，ECharts（按需引入），hash 路由 |
-| 数据 | 单个 SQLite（WAL，写连接由锁串行化、读连接使用独立快照），schema v9 用 `PRAGMA user_version` 版本化迁移 |
+| 数据 | 单个 SQLite（WAL，写连接由锁串行化、读连接使用独立快照），schema v8 用 `PRAGMA user_version` 版本化迁移 |
 | 部署 | Docker（python:3.11-slim）+ compose；uv 按 `uv.lock` 安装运行依赖；宿主机 `data/`、`auths/` 挂载卷持久化 |
 
 ---
@@ -257,7 +257,7 @@ docker-compose up -d --build --force-recreate
 - **11128 判的是「第一条消息」，不是「有没有 system」**（`reasoning.ensure_leading_system`）：判据必须是 `msgs[0].role == "system"`，**不能**写成 `any(role == system)`——客户端发 `[user, system]` 这种把 system 放后面的顺序时，「存在即不补」会让上游照样 400（对齐参考实现 Buddy2api v2.1.13 的 issue #75 修复）。补的是**空** system，对两个区域都无害。
 - **非流式聚合必须拿到明确完成标记，不伪造 `stop`**（`upstream.collect_upstream`）：实测上游正常完成时**一定**同时发 `finish_reason` 与 `[DONE]`。所以「既无 `[DONE]` 也无 `finish_reason`」或「有 `[DONE]` 但始终没有 `finish_reason`」都判为异常流并返回 502。**不要**退回 `finish_reason or "stop"`——那会把截断的半截回答伪装成正常完成，客户端的重试/降级策略永不触发，观测上也看不出上游出过问题。有 `tool_calls` 却缺 `finish_reason` 时补 `"tool_calls"`（比 `"stop"` 准确）；明确的 `finish_reason` 之后直接 EOF 仍接受。
 - **出站 HTTP 客户端一律走 `net.py`**（`net.client()` / `net.async_client()`）：不要在新代码里直接写 `httpx.Client(...)`。默认 `trust_env=False` 是刻意的——httpx 会读 `HTTP_PROXY`/`ALL_PROXY` 等环境变量，Docker/CI 里这些值经常无效或指向内网，会让本该直连的请求解析出坏代理（症状是「莫名全部超时」）。需要代理时用 `PROXY`（环境变量或 WebUI 设置）**显式**指定，而不是放开 `trust_env` 去赌环境变量干不干净。
-- **出站必须声称自己是官方客户端，且身份按区域选**（`identity.py` + `region.client_user_agent`）：上游会**从 User-Agent 里解析客户端版本号**，解析不出直接拒绝（`400 code=12403 check ua, get coding copilot version error`）——曾经自报 `Workbuddy2API/0.4`，结果 `/v3/config` 整条路径不可用。而且 UA 不是"礼貌标识"而是**会改变功能结果的路由参数**：2026-09-20 实测同一账号打 `/v3/config`，国际版桌面端身份（`WorkBuddy/5.4.2`）给 21 个 cli 白名单模型，CLI 身份只有 20 个；国内版反过来，桌面端身份的 cli 白名单**为空**（所以国内版必须用 CLI 身份）。聊天链路另需每请求一个新的 `X-Request-ID`（→ 响应头 `x-request-id`）与 `X-Conversation-Message-ID`（→ SSE 里的消息 `id`），否则上游会自己编一个（控制台里表现为「使用端 -」的匿名流量）。**0.6.9 起已回滚 0.6.7 的聊天指纹伪装**（详见 `identity.py` 模块注释）：chat 只带 `X-Agent-Type: main` / `X-Agent-Intent: craft`，**不**带 OpenAI Node SDK 的 `X-Stainless-*` 头、`X-Agent-Purpose`/`X-Agent-Runtime`、`X-Department-Info`、`X-Conversation-ID`；`Accept` 保持 `application/json, text/plain, */*`；`X-Request-ID` / `X-Conversation-Message-ID` / `X-Conversation-Request-ID` 三者共用同一个每请求新铸的 32 位 hex（便于对账）；`X-Private-Data` 固定 `false`（不按账号类型改写）。UA / `X-IDE-Version` / `X-Product-Version` / `X-IDE-Name` 的区域取值是实测路由参数，未经真实账号复测不要跟着参考项目升版本。**控制台的「使用端」由 `X-IDE-Name` 决定**（走 `region.ide_name()`：国际版 `WorkBuddy` / 国内版 `CLI`），**既不是 UA、也不是 `X-IDE-Type`**——2026-09-20 四组对照实测，见 `identity.py` 模块注释第 4 条。它与 UA 是**两个独立开关**：UA 影响模型目录，`X-IDE-Name` 只影响这一列的显示，改一个不会连带改另一个。逃生口：`USER_AGENT` 环境变量可整体覆盖 UA（但**不**覆盖 `X-IDE-Name`，那是刻意的）。
+- **出站必须声称自己是官方客户端，且身份按区域选**（`identity.py` + `region.client_user_agent`）：上游会**从 User-Agent 里解析客户端版本号**，解析不出直接拒绝（`400 code=12403 check ua, get coding copilot version error`）——曾经自报 `Workbuddy2API/0.4`，结果 `/v3/config` 整条路径不可用。而且 UA 不是"礼貌标识"而是**会改变功能结果的路由参数**：2026-09-20 实测同一账号打 `/v3/config`，国际版桌面端身份（`WorkBuddy/5.4.2`）给 21 个 cli 白名单模型，CLI 身份只有 20 个；国内版反过来，桌面端身份的 cli 白名单**为空**（所以国内版必须用 CLI 身份）。聊天链路另需每请求一个新的 `X-Request-ID`（→ 响应头 `x-request-id`）与 `X-Conversation-Message-ID`（→ SSE 里的消息 `id`），否则上游会自己编一个（控制台里表现为「使用端 -」的匿名流量）。**刻意不发** `X-Conversation-ID` / `X-Session-ID`：实测单独发送它们对响应和控制台显示都没有任何影响，而 `X-Conversation-ID` 很可能是上游 prompt cache 的归属键，每请求随机有打散缓存、白烧额度的风险（详见 `identity.py` 模块注释）。**控制台「请求」列那个 id 由 `X-Conversation-Request-ID` 决定**（不发时上游代造成 `crb-<uuid1>`，这就是那个长期对不上的前缀）；它已实测**对 prompt cache 零影响**（长 prompt 连发 5 次，`prompt_cache_hit_tokens` 恒为 2304/2358），所以照发，且与 `X-Request-ID` / `X-Conversation-Message-ID` 共用同一个值，便于「控制台 ↔ 响应头 ↔ SSE」对账。**控制台的「使用端」由 `X-IDE-Name` 决定**（走 `region.ide_name()`：国际版 `WorkBuddy` / 国内版 `CLI`），**既不是 UA、也不是 `X-IDE-Type`**——2026-09-20 四组对照实测，见 `identity.py` 模块注释第 4 条。它与 UA 是**两个独立开关**：UA 影响模型目录，`X-IDE-Name` 只影响这一列的显示，改一个不会连带改另一个。逃生口：`USER_AGENT` 环境变量可整体覆盖 UA（但**不**覆盖 `X-IDE-Name`，那是刻意的）。
 - **模型目录 ≠ 模型可用性**（`models.regions_for` 的边界）：`_model_regions` 记录的是「该模型**出现在哪些区域的目录里**」，**不是**「它在哪些区域能调用」。2026-09-20 真实双账号实测：`hy3-x` / `deepseek-v4-pro` 只在国内版目录、国际版调用确实 400 `11102 service info not found`（区域路由的必要性成立）；但 `auto`（只在国内版目录）与 `deep-model`（只在国际版目录）在**另一区域同样能正常调用**。因此前端**只能**把它当提示/筛选条件，**绝不能**据此把模型置灰或禁用——那会错误地劝退能用的模型。要判断"能不能用"只能实际发一次请求。
 - **部署级配置可在 WebUI 覆盖，DB 值优先于环境变量**（`config.OVERRIDABLE` = `backend` / `proxy` /
   `workbuddy_exe` / `max_in_flight` / `max_in_flight_global`）：取值一律走 `config.backend_effective` /
@@ -333,7 +333,7 @@ docker-compose up -d --build --force-recreate
 
 ## 11. 当前状态速览（2026-09 快照）
 
-- 版本 **0.6.7**（唯一真源 = `workbuddy_one/__init__.py`，别在别处写死）；610 个测试；当前 8787 由 Docker 部署（见第 9 节的 `docker-compose` 用法）。
+- 版本 **0.6.4**（唯一真源 = `workbuddy_one/__init__.py`，别在别处写死）；574 个测试；当前 8787 由 Docker 部署（见第 9 节的 `docker-compose` 用法）。
 - **2026-10-02 增量吸收**：12 个参考仓库核验为 7 个更新/4 个未变/1 个不可访问，见 `docs/参考项目更新评估-2026-10-02.md` 与同目录 JSON 证据。新增 Responses incomplete 终态、缓存/思考 token 透传、积分保留、多轮图片/工具截图、签到处理中 2/5/10 秒重试、设置页手动版本核验；schema 仍 v7，无新增运行时依赖。
   - `adapters/usage.py` 是协议用量归一化入口：不能再将 cached_tokens/reasoning_tokens 固定写 0，也不能在 conv_usage 中丢掉 credit。
   - Responses 必须有 finish_reason 才发正常终态；length/content_filter 属 incomplete，账号池按成功服务处理；已完成请求的终态 yield 在取消补记 try 之外，防客户端读到终态后关流被重复记为 aborted。
