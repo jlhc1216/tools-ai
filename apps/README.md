@@ -11,17 +11,18 @@
 
 | 应用 | 定位 | 当前版本 | 页面 |
 | --- | --- | --- | --- |
-| DSH Go | DeepSeek Harness 安卓 Agent 客户端 | 2.1.0 | [进入](./DSH-Go.md) |
+| DSH Go | DeepSeek Harness 安卓 Agent 客户端 | 2.3.3 | [进入](./DSH-Go.md) |
 | iDroid | 在兼容安卓设备上运行 iOS 环境 | 0.12.0 | [进入](./iDroid.md) |
+| 搜狗输入法 vivo 定制版 | vivo 定制版搜狗输入法（arm64） | 11.41.14023.2605291128 | [进入](./Sogou-Vivo.md) |
 | WorkBuddy | 腾讯 WorkBuddy 安卓客户端 | 3.13.8 | [进入](./WorkBuddy.md) |
-| WorkBuddy2API | 三协议 API 网关与账号池 | 0.6.6 | [进入](./WorkBuddy2API.md) |
+| WorkBuddy2API | 三协议 API 网关与账号池 | 0.6.4 | [进入](./WorkBuddy2API.md) |
 | Operit | 安卓 AI Agent、聊天、终端与插件 | 1.12.2 | [进入](./Operit.md) |
 | NapCatQQ | NTQQ 机器人协议端与完整归档 | 4.18.42 | [进入](./NapCatQQ.md) |
 
 
 ## 平台选择
 
-- **安卓手机**：DSH Go、iDroid、WorkBuddy、Operit。
+- **安卓手机**：DSH Go、iDroid、WorkBuddy、Operit、搜狗输入法 vivo 定制版。
 - **Windows**：NapCat 一键安装器 / Node 包，以及匹配版本的 QQ。
 - **Linux / 云主机**：NapCat Shell、Ubuntu 脚本或 Linux QQ 补丁仓库。
 - **Docker**：按 CPU 选 amd64 / arm64 镜像，不要只看系统名称。

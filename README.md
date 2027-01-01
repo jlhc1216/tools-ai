@@ -20,6 +20,8 @@ DSH Go 的 40 个版本（1.0.0 ～ 2.3.3）各自发布在独立 Release，当�
 
 iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/releases/tag/idroid-v0.12.0)（2 个文件：APK 与 SHA256）。
 
+搜狗输入法 vivo 定制版单独发布在 [sogou-vivo-v11.41.14023.2605291128](https://github.com/jlhc1216/tools-ai/releases/tag/sogou-vivo-v11.41.14023.2605291128)（2 个文件：APK 与 SHA256）。
+
 - 想直接点链接下载：看 [`下载链接.md`](./下载链接.md)，每个文件一条直链
 - 想看文件列表和版本说明：进 Release 页，或看下面的清单
 - 仓库里只放说明文档，二进制文件不放仓库正文（GitHub 限制单个文件 100MB）
@@ -31,6 +33,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 | [WorkBuddy2API-0.6.4-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.4/WorkBuddy2API-0.6.4-source.zip)（WorkBuddy2API 0.6.4 源码包，仅保留此版本，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览） | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.4/WorkBuddy2API-0.6.4-source.zip) |
 | [dsh-go-2.3.3-arm64.apk](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk)（DSH Go · DeepSeek Harness 安卓客户端）<br>[历史版本](./dsh-go-历史版本.md) | 279.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk) |
 | [iDroid-v0.12.0.apk](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk)（iDroid · 安卓上原生运行 iOS，无需 root/刷机） | 36.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk) |
+| [SogouInput-vivo-11.41.14023.2605291128.apk](https://github.com/jlhc1216/tools-ai/releases/download/sogou-vivo-v11.41.14023.2605291128/SogouInput-vivo-11.41.14023.2605291128.apk)（搜狗输入法 vivo 定制版，Sohu Wireless 官方签名） | 79.8 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/sogou-vivo-v11.41.14023.2605291128/SogouInput-vivo-11.41.14023.2605291128.apk) |
 | [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
 | [Operit-1.12.2.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（安卓 AI Agent 与 AI 聊天）<br>[历史版本（35 个）](./历史版本.md) | 386 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk) |
 | [QQ-9.9.36.53644-x64.exe](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe)（NapCat 最后支持的 QQ 版本，build 53644） | 315 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe) |
@@ -66,6 +69,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 | --- | --- | --- | --- | --- |
 | DSH Go | 2.3.3 | Android 8.0+（arm64） | [`dsh-go-2.3.3-arm64.apk`](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk)（279.4 MB）<br>[历史版本](./dsh-go-历史版本.md) | DeepSeek Harness 的安卓客户端，本机运行 Agent，开源 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)；共归档 40 个版本 |
 | iDroid | 0.12.0 | Android 11+（arm64、支持 LSE、GPU 受支持） | [`iDroid-v0.12.0.apk`](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk)（36.4 MB） | 在安卓上以普通 App 原生运行 iOS（也支持 iPadOS/macOS/watchOS/tvOS），无需 root、无需刷机；开源 [tiann/iDroid](https://github.com/tiann/iDroid)。需 6 GB+ 内存（推荐 8 GB）与约 50 GB 空闲存储，首次运行从苹果服务器下载固件（约 11 GB）；CPU/GPU 不达标的机型过不了引导检测 |
+| 搜狗输入法 vivo 定制版 | 11.41.14023.2605291128 | Android 5.0+（arm64） | [`SogouInput-vivo-11.41.14023.2605291128.apk`](https://github.com/jlhc1216/tools-ai/releases/download/sogou-vivo-v11.41.14023.2605291128/SogouInput-vivo-11.41.14023.2605291128.apk)（79.8 MB） | vivo 定制版搜狗输入法，包名 `com.sohu.inputmethod.sogou.vivo`；Sohu Wireless 官方证书签名校验，原样搬运 |
 | WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk)；配套的 API 网关见 [WorkBuddy2API](#workbuddy2api)<br>版本存档：[仅保留 0.6.4](./workbuddy2api-历史版本.md) |
 | Operit | 1.12.2 | Android 8.0+ | [`Operit-1.12.2.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（386 MB） | 安卓端 AI Agent / AI 聊天，带终端、插件与权限体系，开源 [AAswordman/Operit](https://github.com/AAswordman/Operit) |
 | 腾讯 QQ | 9.9.36.53644 | Windows x64 | [`QQ-9.9.36.53644-x64.exe`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe)（315 MB） | NapCat 4.18.42 支持的最高 QQ 版本，再往上会起不来 |
@@ -171,6 +175,7 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
+- 2027-01-01：新增搜狗输入法 vivo 定制版 11.41.14023.2605291128（Android 5.0+ arm64，79.8 MB，包名 `com.sohu.inputmethod.sogou.vivo`），发布在 [Releases sogou-vivo-v11.41.14023.2605291128](https://github.com/jlhc1216/tools-ai/releases/tag/sogou-vivo-v11.41.14023.2605291128)；已校验 APK 完整性与 Sohu Wireless 官方签名。
 - 2027-01-01：WorkBuddy2API 仅保留 0.6.4：删除 0.6.5～0.7.0 的 Release、标签、源码包与源码改动，`workbuddy2api/` 源码目录恢复为 0.6.4（schema v8）；保留 `ecosystem/` 参考项目归档；门户与文档同步更新。
 - 2026-12-28：恢复动态门户、主题动画与应用指南中心，同步 DSH Go 2.3.3 最新数据。
 - 2026-12-27：归档 DSH Go 全部 40 个版本（1.0.0 ～ 2.3.3，约 8.8 GB）到本仓库 Releases，并新增 [dsh-go-历史版本.md](./dsh-go-历史版本.md)；DSH Go 的下载条目下加“历史版本”入口。
