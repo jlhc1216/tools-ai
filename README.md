@@ -28,7 +28,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 
 | 文件 | 大小 | 下载 |
 | --- | --- | --- |
-| [WorkBuddy2API-0.7.0-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.7.0/WorkBuddy2API-0.7.0-source.zip)（WorkBuddy2API 0.7.0 源码包，401 自动刷新重试与明确登录态提示，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览）<br>历史版本：[WorkBuddy2API 历史版本（7 个）](./workbuddy2api-历史版本.md) | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.7.0/WorkBuddy2API-0.7.0-source.zip) |
+| [WorkBuddy2API-0.6.4-source.zip](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.4/WorkBuddy2API-0.6.4-source.zip)（WorkBuddy2API 0.6.4 源码包，仅保留此版本，也可在 [`workbuddy2api/`](./workbuddy2api) 目录在线浏览） | 1.3 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.4/WorkBuddy2API-0.6.4-source.zip) |
 | [dsh-go-2.3.3-arm64.apk](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk)（DSH Go · DeepSeek Harness 安卓客户端）<br>[历史版本](./dsh-go-历史版本.md) | 279.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk) |
 | [iDroid-v0.12.0.apk](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk)（iDroid · 安卓上原生运行 iOS，无需 root/刷机） | 36.4 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk) |
 | [WorkBuddy-3.13.8.apk](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（安卓客户端） | 117 MB | [点击下载](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk) |
@@ -56,7 +56,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 | [🧩 应用目录](./apps/README.md) | 每个应用的用途、平台、要求与版本入口 |
 | [📚 使用指南](./guides/README.md) | 安装、校验、WorkBuddy2API 部署与排错 |
 | [🕘 DSH Go 历史版本](./dsh-go-历史版本.md) | DSH Go 40 个版本（1.0.0 ～ 2.3.3） |
-| [🕘 WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md) | WorkBuddy2API 7 个版本（0.6.4 ～ 0.7.0） |
+| [🕘 WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md) | 仅保留 0.6.4（0.6.5～0.7.0 已移除） |
 | [🕘 Operit 历史版本](./历史版本.md) | Operit 35 个版本 |
 | [🛡️ 项目说明](./meta/项目说明.md) | 归档边界、来源、许可与更新规则 |
 
@@ -66,7 +66,7 @@ iDroid 单独发布在 [idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/rel
 | --- | --- | --- | --- | --- |
 | DSH Go | 2.3.3 | Android 8.0+（arm64） | [`dsh-go-2.3.3-arm64.apk`](https://github.com/jlhc1216/tools-ai/releases/download/dsh-go-v2.3.3/dsh-go-2.3.3-arm64.apk)（279.4 MB）<br>[历史版本](./dsh-go-历史版本.md) | DeepSeek Harness 的安卓客户端，本机运行 Agent，开源 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)；共归档 40 个版本 |
 | iDroid | 0.12.0 | Android 11+（arm64、支持 LSE、GPU 受支持） | [`iDroid-v0.12.0.apk`](https://github.com/jlhc1216/tools-ai/releases/download/idroid-v0.12.0/iDroid-v0.12.0.apk)（36.4 MB） | 在安卓上以普通 App 原生运行 iOS（也支持 iPadOS/macOS/watchOS/tvOS），无需 root、无需刷机；开源 [tiann/iDroid](https://github.com/tiann/iDroid)。需 6 GB+ 内存（推荐 8 GB）与约 50 GB 空闲存储，首次运行从苹果服务器下载固件（约 11 GB）；CPU/GPU 不达标的机型过不了引导检测 |
-| WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk)；配套的 API 网关见 [WorkBuddy2API](#workbuddy2api)<br>历史版本：[WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md) |
+| WorkBuddy | 3.13.8 | Android 7.0+ | [`WorkBuddy-3.13.8.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/WorkBuddy-3.13.8.apk)（117 MB） | 安卓客户端，取自官方发布页 [Hy-ou/workbuddy-agent-apk](https://github.com/Hy-ou/workbuddy-agent-apk)；配套的 API 网关见 [WorkBuddy2API](#workbuddy2api)<br>版本存档：[仅保留 0.6.4](./workbuddy2api-历史版本.md) |
 | Operit | 1.12.2 | Android 8.0+ | [`Operit-1.12.2.apk`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/Operit-1.12.2.apk)（386 MB） | 安卓端 AI Agent / AI 聊天，带终端、插件与权限体系，开源 [AAswordman/Operit](https://github.com/AAswordman/Operit) |
 | 腾讯 QQ | 9.9.36.53644 | Windows x64 | [`QQ-9.9.36.53644-x64.exe`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.36.53644-x64.exe)（315 MB） | NapCat 4.18.42 支持的最高 QQ 版本，再往上会起不来 |
 | 腾讯 QQ | 9.9.33.52230 | Windows x64 | [`QQ-9.9.33.52230-x64.exe`](https://github.com/jlhc1216/tools-ai/releases/download/v1.0.0/QQ-9.9.33.52230-x64.exe)（300 MB） | 备用降级版本，build 52230 仍在 NapCat 支持范围内 |
@@ -100,7 +100,7 @@ NapCat 4.18.42 只认 **build 40768–53644** 的 QQ，超过就起不来。能�
 
 ## WorkBuddy2API
 
-源码已收录在本仓库 [`workbuddy2api/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api) 目录，版本 0.7.0（schema v9）。也可直接下载源码包 [`WorkBuddy2API-0.7.0-source.zip`](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.7.0/WorkBuddy2API-0.7.0-source.zip)（1.3 MB，不含 ecosystem 归档）。历史版本（0.6.4 / 0.6.5 / 0.6.6 / 0.6.7 / 0.6.8 / 0.6.9 / 0.7.0）见 [WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md)。
+源码已收录在本仓库 [`workbuddy2api/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api) 目录，版本 0.6.4（schema v8）。也可直接下载源码包 [`WorkBuddy2API-0.6.4-source.zip`](https://github.com/jlhc1216/tools-ai/releases/download/workbuddy2api-v0.6.4/WorkBuddy2API-0.6.4-source.zip)（1.3 MB，不含 ecosystem 归档）。当前仅保留 0.6.4 这一个版本，0.6.5～0.7.0 的 Release、标签与源码改动已移除（见 [WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md)）。
 
 README 里「参考项目」的 11 个开源项目源码也已一并收录在 [`workbuddy2api/ecosystem/`](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem)（索引见 [ecosystem/README.md](https://github.com/jlhc1216/tools-ai/tree/main/workbuddy2api/ecosystem/README.md)），文档内自引用链接均已改为本仓库地址。
 
@@ -129,7 +129,7 @@ uv sync && uv run workbuddy2api     # 默认 http://127.0.0.1:8787
 - [`下载链接.md`](./下载链接.md) — 全部文件直链合集（点开即下载）
 - [历史版本.md](./历史版本.md) — Operit 全部 35 个历史版本（均已归档在本仓库 Releases）
 - [dsh-go-历史版本.md](./dsh-go-历史版本.md) — DSH Go 全部 40 个历史版本（1.0.0 ～ 2.3.3，均已归档在本仓库 Releases）
-- [workbuddy2api-历史版本.md](./workbuddy2api-历史版本.md) — WorkBuddy2API 全部 7 个版本（0.6.4 / 0.6.5 / 0.6.6 / 0.6.7 / 0.6.8 / 0.6.9 / 0.7.0 源码包）
+- [workbuddy2api-历史版本.md](./workbuddy2api-历史版本.md) — WorkBuddy2API 版本存档：仅保留 0.6.4 源码包
 
 - [`docs/napcat-ubuntu-安装指引.md`](./docs/napcat-ubuntu-安装指引.md) — NapCatQQ Ubuntu 24.04 安装说明（原站指引存档）
 - [`docs/napcat-公告存档.md`](./docs/napcat-公告存档.md) — NapCatQQ 上架公告原文存档
@@ -171,17 +171,10 @@ sha256sum QQ-9.9.36.53644-x64.exe   # 63255c70c7ff523e7eed7d52d9708ed7a77ea346ec
 
 ## 更新记录
 
-- 2026-12-30：WorkBuddy2API 升级到 0.7.0：登录态稳定性修复 —— 上游 401 时先强制刷新 token 并重试一次；任意 401（含 APISIX HTML 401）统一按登录态失效处理并自动停用账号；对外不再透传误导性 401，改为 503 `account_session_expired` 并提示重新扫码登录；全量 623 项测试通过，无接口/schema 变更，源码包见 [Releases workbuddy2api-v0.7.0](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.7.0)。
-- 2026-12-29：WorkBuddy2API 升级到 0.6.9：回滚 0.6.7 的官方客户端指纹伪装 —— 移除 OpenAI Node SDK `X-Stainless-*` 指纹头、`X-Agent-Purpose/Runtime`、`X-Department-Info`、`X-Conversation-ID`，`X-Private-Data` 恢复固定 `false`，聊天身份头回到 0.6.6 行为；保留连接稳定性与 0.6.8 签到修复，全量 614 项测试通过，无接口/schema 变更，源码包见 [Releases workbuddy2api-v0.6.9](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.9)。
-- 2026-12-29：WorkBuddy2API 升级到 0.6.8：修复签到假阳性 —— 签到日界固定 CST，用 `checkin_dates` 复核 `today_checked_in`，`daily-checkin` 后二次查询确认才落账，未确认显示「待上游确认」并自动重试，手动签到强制重查并真正发起幂等签到；无接口/schema 变更，源码包见 [Releases workbuddy2api-v0.6.8](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.8)。
-- 2026-12-28：恢复动态门户、主题动画与应用指南中心，同步 DSH Go 2.3.3 / WorkBuddy2API 0.6.7 最新数据。
-
-- 2026-12-28：WorkBuddy2API 升级到 0.6.7：连接更稳（连接层快速失败先在原账号换新连接重试，仍失败自动换健康账号、原账号只记连败不立刻冷却；WebUI 改 PROXY 后共享客户端自动重建）+ 官方客户端指纹对齐（OpenAI Node SDK 指纹头、`X-Agent-Purpose/Runtime`、同会话稳定的 `X-Conversation-ID`、按账号类型的 `X-Private-Data`），无接口/schema 变更；源码包见 [Releases workbuddy2api-v0.6.7](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.7)。
+- 2027-01-01：WorkBuddy2API 仅保留 0.6.4：删除 0.6.5～0.7.0 的 Release、标签、源码包与源码改动，`workbuddy2api/` 源码目录恢复为 0.6.4（schema v8）；保留 `ecosystem/` 参考项目归档；门户与文档同步更新。
+- 2026-12-28：恢复动态门户、主题动画与应用指南中心，同步 DSH Go 2.3.3 最新数据。
 - 2026-12-27：归档 DSH Go 全部 40 个版本（1.0.0 ～ 2.3.3，约 8.8 GB）到本仓库 Releases，并新增 [dsh-go-历史版本.md](./dsh-go-历史版本.md)；DSH Go 的下载条目下加“历史版本”入口。
-- 2026-12-25：新增 [WorkBuddy2API 历史版本](./workbuddy2api-历史版本.md) 页面（0.6.4 / 0.6.5 / 0.6.6 源码包），并在 WorkBuddy 条目的 WorkBuddy2API 蓝字下方加上入口。
 - 2026-12-24：新增 iDroid 0.12.0（安卓原生运行 iOS 的 APK，36.4 MB，需 arm64+LSE、Android 11+、GPU 受支持、6~8 GB 内存、约 50 GB 存储），发布在 [Releases idroid-v0.12.0](https://github.com/jlhc1216/tools-ai/releases/tag/idroid-v0.12.0)。
-- 2026-12-24：WorkBuddy2API 升级到 0.6.6：响应速度优化（SQLite WAL 下 `synchronous=NORMAL` 写入不再每次 fsync、上游 HTTP 连接保活 5s→60s、Chat 流式每块只解析一次 JSON），无接口/schema 变更；源码包见 [Releases workbuddy2api-v0.6.6](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.6)。
-- 2026-12-24：WorkBuddy2API 升级到 0.6.5（schema v9）：修复重启后管理端 500（`credits_expire_at` 改为 REAL + 入口归一）、Admin Token 常量时间比较、限流抖动只向上加；源码包见 [Releases workbuddy2api-v0.6.5](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.5)。
 - 2026-12-23：收录 WorkBuddy2API 0.6.4 源码到 `workbuddy2api/` 目录（WorkBuddy 额度转 OpenAI/Anthropic 三协议 API 网关），并补充介绍；另在 [Releases workbuddy2api-v0.6.4](https://github.com/jlhc1216/tools-ai/releases/tag/workbuddy2api-v0.6.4) 上传源码压缩包。
 - 2026-12-18：新增 DSH Go 2.1.0（DeepSeek Harness 安卓客户端，Android 8.0+ arm64，275 MB），发布在 [Releases dsh-go-v2.1.0](https://github.com/jlhc1216/tools-ai/releases/tag/dsh-go-v2.1.0)。
 - 2026-12-13：补入 QQ 9.9.33.52230 备用版、NapCat 文档离线存档（12 MB）与最后一版源码 `NapCatQQ-v4.18.42-source.zip`（57 MB，含 WebUI 前后端）。
